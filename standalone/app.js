@@ -13648,6 +13648,23 @@ window.loadClientReadiness = function(box) {
         head.appendChild(el('p', 'ws-sub', 'تقديري من شغلنا مع كل عميل: المتجر، الإعلانات، المحتوى، ورضاه' + updated));
         box.appendChild(head);
 
+        // What we expect to collect at the end of the month
+        const fmt = (n) => Number(n || 0).toLocaleString('en-US');
+        const totals = data && data.totals;
+        if (totals) {
+            const money = el('div', 'ws-money-hero');
+            const num = el('div', 'ws-money-num');
+            num.appendChild(document.createTextNode(fmt(totals.month_sar)));
+            num.appendChild(el('span', 'ws-money-cur', ' ريال'));
+            money.appendChild(num);
+            money.appendChild(el('div', 'ws-money-label', 'المتوقع نحصّله آخر الشهر'));
+            const parts = [];
+            if (totals.from_contract) parts.push(`${totals.from_contract} بسعر العقد`);
+            if (totals.from_default) parts.push(`${totals.from_default} بسعر مبدئي ${fmt(totals.default_monthly)} لين تعطيني سعر كل واحد`);
+            money.appendChild(el('div', 'ws-money-sub', `${totals.paying} عميل يدفعون: ` + parts.join('، ')));
+            box.appendChild(money);
+        }
+
         // Three big numbers that sum up the page
         const counts = { high: 0, mid: 0, low: 0 };
         list.forEach(c => { counts[levelOf(Math.max(0, Math.min(100, Number(c.score) || 0)))]++; });
@@ -13692,7 +13709,18 @@ window.loadClientReadiness = function(box) {
             nameLine.appendChild(el('span', 'ws-name-text', c.name || c.slug || ''));
             if (c.kind) nameLine.appendChild(el('span', 'ws-kind', c.kind));
             top.appendChild(nameLine);
-            top.appendChild(el('div', 'ws-pct ws-pct-' + level, score + '%'));
+            const right = el('div', 'ws-top-side');
+            const pay = c.pay || { amount: 0, source: 'none' };
+            const payEl = el('div', 'ws-pay ws-pay-' + (pay.amount > 0 ? pay.source : 'none'));
+            if (pay.amount > 0) {
+                payEl.appendChild(document.createTextNode(`${fmt(pay.amount)} ريال`));
+                payEl.appendChild(el('span', 'ws-pay-tag', pay.source === 'contract' ? 'من العقد' : 'مبدئي'));
+            } else {
+                payEl.textContent = 'لسا ما يدفع';
+            }
+            right.appendChild(payEl);
+            right.appendChild(el('div', 'ws-pct ws-pct-' + level, score + '%'));
+            top.appendChild(right);
             info.appendChild(top);
             if (c.why) info.appendChild(el('div', 'ws-why', c.why));
             const bar = el('div', 'ws-bar');
@@ -13705,6 +13733,12 @@ window.loadClientReadiness = function(box) {
             // Tap the client: open below why it is not 100%
             const detail = el('div', 'ws-detail');
             const parts = Array.isArray(c.breakdown) ? c.breakdown : [];
+            if (c.pay) {
+                const payLine = c.pay.amount > 0
+                    ? `يدفع ${fmt(c.pay.amount)} ريال بالشهر · ${c.pay.note || ''}`
+                    : (c.pay.note || 'لسا ما يدفع');
+                detail.appendChild(el('div', 'ws-pay-note', payLine));
+            }
             detail.appendChild(el('div', 'ws-detail-title', score >= 100 ? 'كامل 100%' : `ليش ${score}% مو 100%؟`));
             const tiles = el('div', 'ws-tiles');
             parts.forEach(p => {

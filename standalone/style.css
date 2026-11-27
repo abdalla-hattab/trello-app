@@ -287,6 +287,11 @@ body.ws-open .app-container { visibility: hidden; } /* the heavy board is not pa
 .ws-title { font-size: 44px; font-weight: 600; letter-spacing: -0.5px; margin-bottom: 10px; }
 .ws-sub { font-size: 16px; color: #5c5e62; }
 
+.ws-money-hero { text-align: center; padding: 36px 16px; border-radius: 20px; background: #171a20; color: #fff; margin-bottom: 16px; }
+.ws-money-num { font-size: 72px; font-weight: 500; line-height: 1; letter-spacing: -1px; }
+.ws-money-cur { font-size: 28px; font-weight: 500; color: #c9cbd1; }
+.ws-money-label { font-size: 18px; font-weight: 600; margin-top: 12px; }
+.ws-money-sub { font-size: 14px; color: #a8abb3; margin-top: 6px; }
 .ws-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 56px; }
 .ws-stat { text-align: center; padding: 28px 16px; border-radius: 16px; background: #f4f4f4; }
 .ws-stat-num { font-size: 56px; font-weight: 500; line-height: 1; margin-bottom: 10px; }
@@ -326,6 +331,13 @@ body.ws-open .app-container { visibility: hidden; } /* the heavy board is not pa
 .ws-kind { font-size: 15px; font-weight: 500; color: #5c5e62; background: #f0f0f0; border-radius: 999px; padding: 5px 14px; }
 .ws-why { font-size: 19px; color: #5c5e62; margin: 10px 0 18px; line-height: 1.7; }
 .ws-pct { font-size: 52px; font-weight: 500; line-height: 1; flex-shrink: 0; }
+.ws-top-side { display: flex; align-items: center; gap: 28px; flex-shrink: 0; }
+.ws-pay { font-size: 24px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+.ws-pay-contract, .ws-pay-default { color: #171a20; }
+.ws-pay-none { color: #b0b0b5; font-size: 18px; font-weight: 500; }
+.ws-pay-tag { font-size: 12px; font-weight: 500; color: #5c5e62; background: #f0f0f0; border-radius: 999px; padding: 3px 10px; }
+.ws-pay-contract .ws-pay-tag { background: #e3fcef; color: #1f845a; }
+.ws-pay-note { font-size: 15px; color: #171a20; font-weight: 500; margin-bottom: 14px; }
 .ws-pct-high { color: #1f845a; }
 .ws-pct-mid { color: #b0700a; }
 .ws-pct-low { color: #c9372c; }
@@ -356,6 +368,9 @@ body.ws-open .app-container { visibility: hidden; } /* the heavy board is not pa
     .ws-content { padding: 72px 16px 80px; }
     .ws-title { font-size: 32px; }
     .ws-stat-num { font-size: 40px; }
+    .ws-money-num { font-size: 48px; }
+    .ws-top { flex-wrap: wrap; }
+    .ws-pay { font-size: 18px; }
     .ws-row { grid-template-columns: 72px 1fr; gap: 16px; padding: 20px 8px; }
     .ws-logo { width: 72px; height: 72px; border-radius: 16px; }
     .ws-name-text { font-size: 22px; }
