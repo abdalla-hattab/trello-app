@@ -7,14 +7,15 @@
 
 html {
     /* Same gradient as body, so a sudden resize (e.g. a browser bar closing) never shows a dark strip */
-    background: linear-gradient(135deg, #1e1b4b, #6b21a8, #9d174d) fixed;
+    background: linear-gradient(135deg, #1e1b4b, #6b21a8, #9d174d);
     background-color: #6b21a8; /* Fill colour the browser uses before it repaints */
 }
 
 body {
     background: linear-gradient(135deg, #1e1b4b, #6b21a8, #9d174d);
     background-size: cover;
-    background-attachment: fixed; /* Glues the gradient exactly to the screen size */
+    /* No "background-attachment: fixed": body is exactly the screen (100vh, no scroll), so it looks the same,
+       and a fixed background makes Chrome repaint the whole screen, which showed as a flash. */
     margin: 0;
     height: 100vh;
     display: flex;
@@ -164,7 +165,7 @@ body {
     flex-direction: column;
     box-shadow: 0 4px 12px rgba(0,0,0,0.1);
     z-index: 10;
-    transition: left 0.35s cubic-bezier(0.4, 0, 0.2, 1), top 0.35s cubic-bezier(0.4, 0, 0.2, 1), transform 0.35s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s, opacity 0.35s, z-index 0.1s;
+    transition: left 0.35s cubic-bezier(0.4, 0, 0.2, 1), top 0.35s cubic-bezier(0.4, 0, 0.2, 1), transform 0.35s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s, opacity 0.35s, visibility 0.35s, z-index 0.1s;
 }
 
 .pipedrive-box {
@@ -205,6 +206,7 @@ body {
 .kanban-list.hidden-list {
     transform: scale(0.2);
     opacity: 0;
+    visibility: hidden; /* invisible already; this lets Chrome skip drawing the 26 hidden lists */
     pointer-events: none;
     z-index: 1 !important;
 }
