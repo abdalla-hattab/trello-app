@@ -292,7 +292,7 @@ body.ws-open .app-container { visibility: hidden; } /* the heavy board is not pa
 .ws-money-cur { font-size: 28px; font-weight: 500; color: #c9cbd1; }
 .ws-money-label { font-size: 18px; font-weight: 600; margin-top: 12px; }
 .ws-money-sub { font-size: 14px; color: #a8abb3; margin-top: 6px; }
-.ws-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 56px; }
+.ws-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 56px; }
 .ws-stat { text-align: center; padding: 28px 16px; border-radius: 16px; background: #f4f4f4; }
 .ws-stat-num { font-size: 56px; font-weight: 500; line-height: 1; margin-bottom: 10px; }
 .ws-stat-label { font-size: 16px; font-weight: 600; }
@@ -302,6 +302,10 @@ body.ws-open .app-container { visibility: hidden; } /* the heavy board is not pa
 .ws-stat-low .ws-stat-num { color: #c9372c; }
 
 .ws-rows { display: flex; flex-direction: column; }
+.ws-stat-all .ws-stat-num { color: #171a20; }
+.ws-pt-lost.active { background: #c9372c; color: #fff; }
+.ws-row-lost { opacity: 0.55; }
+.ws-row-lost:hover { opacity: 1; }
 .ws-pay-hidden { display: none !important; }
 .ws-paytoggle { display: inline-flex; background: #f0f0f0; border-radius: 14px; padding: 5px; gap: 4px; }
 .ws-pt-btn { border: none; background: transparent; font-size: 21px; font-weight: 700; color: #8e8e8e; padding: 10px 22px; border-radius: 9px; cursor: pointer; font-family: inherit; }
@@ -2486,3 +2490,5 @@ input[type=number] {
     color: #475569;
     width: fit-content;
 }
+
+@media (max-width: 900px) { .ws-stats { grid-template-columns: repeat(2, 1fr); } }

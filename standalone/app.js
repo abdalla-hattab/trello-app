@@ -13641,16 +13641,20 @@ window.loadClientReadiness = function(box) {
         const overlay = document.getElementById('white-screen-overlay');
         const keepScroll = overlay ? overlay.scrollTop : 0;
         box.innerHTML = '';
-        const list = (data && Array.isArray(data.clients)) ? data.clients : [];
+        const allClients = (data && Array.isArray(data.clients)) ? data.clients : [];
         prices = prices || {};
         const defaultMonthly = (data && data.totals && data.totals.default_monthly) || 1500;
         // The supervisor's own agreed price beats everything (saved in Firebase "client_prices", never overwritten by my updates)
-        list.forEach(c => {
+        allClients.forEach(c => {
             const agreed = prices[c.slug];
             if (agreed && typeof agreed.monthly_sar === 'number') {
                 c.pay = { amount: agreed.monthly_sar, source: 'agreed', note: 'اتفاقك معه' };
             }
         });
+        // Clients we lost: kept at the bottom, not counted as clients anywhere
+        const isLost = (c) => !!(prices[c.slug] && prices[c.slug].lost);
+        const lostList = allClients.filter(isLost);
+        const list = allClients.filter(c => !isLost(c));
         const levelOf = (score) => score >= 75 ? 'high' : score >= 50 ? 'mid' : 'low';
 
         const head = el('header', 'ws-head');
@@ -13684,9 +13688,12 @@ window.loadClientReadiness = function(box) {
             num.appendChild(el('span', 'ws-money-cur', ' ريال'));
             money.appendChild(num);
             money.appendChild(el('div', 'ws-money-label', `المشتركين الفعليين: ${subs.length} عميل (اتفاقك أو العقد)`));
-            const extra = totals.month_sar - realSum;
+            const orig = window.__readinessOriginal || {};
+            const potential = realSum + list.filter(c => !isSubscriber(c))
+                .reduce((sum, c) => sum + ((orig[c.slug] && orig[c.slug].source === 'default' && orig[c.slug].amount > 0) ? orig[c.slug].amount : 0), 0);
+            const extra = potential - realSum;
             money.appendChild(el('div', 'ws-money-sub', extra > 0
-                ? `ولو اشترك اللي إعلاناتهم جابت طلبات بالسعر المبدئي: ${fmt(totals.month_sar)} ريال (+${fmt(extra)})`
+                ? `ولو اشترك اللي إعلاناتهم جابت طلبات بالسعر المبدئي: ${fmt(potential)} ريال (+${fmt(extra)})`
                 : 'كل المبالغ هنا من اتفاقك أو العقد'));
             box.appendChild(money);
         }
@@ -13695,6 +13702,11 @@ window.loadClientReadiness = function(box) {
         const counts = { high: 0, mid: 0, low: 0 };
         list.forEach(c => { counts[levelOf(Math.max(0, Math.min(100, Number(c.score) || 0)))]++; });
         const stats = el('div', 'ws-stats');
+        const allTile = el('div', 'ws-stat ws-stat-all');
+        allTile.appendChild(el('div', 'ws-stat-num', String(list.length)));
+        allTile.appendChild(el('div', 'ws-stat-label', 'كل العملاء'));
+        allTile.appendChild(el('div', 'ws-stat-range', lostList.length ? `وفيه ${lostList.length} خسرناهم` : 'بدون اللي خسرناهم'));
+        stats.appendChild(allTile);
         [['high', 'يستاهل يشترك الحين', '75 وفوق'], ['mid', 'قريب', '50 لـ 74'], ['low', 'لسا بعيد', 'تحت 50']].forEach(([k, label, range]) => {
             const st = el('div', 'ws-stat ws-stat-' + k);
             st.appendChild(el('div', 'ws-stat-num', String(counts[k])));
@@ -13741,6 +13753,7 @@ window.loadClientReadiness = function(box) {
         } else {
             groups = [{ title: '', items: list.slice().sort(byScore) }];
         }
+        if (lostList.length) groups.push({ title: `خسرناهم (${lostList.length}) · ما ينحسبون من العملاء`, items: lostList.slice().sort(byScore), lost: true });
 
         const rows = el('div', 'ws-rows' + (viewMode === 'compact' ? ' ws-compact' : ''));
         let rank = 0;
@@ -13750,7 +13763,8 @@ window.loadClientReadiness = function(box) {
             const i = rank++;
             const score = Math.max(0, Math.min(100, Number(c.score) || 0));
             const level = levelOf(score);
-            const row = el('section', 'ws-row');
+            const row = el('section', 'ws-row' + (group.lost ? ' ws-row-lost' : ''));
+            const lost = !!group.lost;
 
             const logo = el('div', 'ws-logo');
             if (c.logo) {
@@ -13784,7 +13798,7 @@ window.loadClientReadiness = function(box) {
                     .catch(err => { console.warn('price save failed', err); alert('ما انحفظ، جرّب مرة ثانية'); });
             };
             const payEl = el('div', 'ws-pay ws-pay-' + (paying ? 'agreed' : 'none'));
-            if (paying) {
+            if (paying && !lost) {
                 payEl.appendChild(document.createTextNode(`${fmt(pay.amount)} ريال`));
                 payEl.appendChild(el('span', 'ws-pay-edit', '✎'));
             } else {
@@ -13840,18 +13854,28 @@ window.loadClientReadiness = function(box) {
             right.appendChild(payEl);
             // Pays / does not pay: one tap, right next to the price
             const toggle = el('div', 'ws-paytoggle');
-            const yes = el('button', 'ws-pt-btn ws-pt-yes' + (paying ? ' active' : ''), 'يدفع');
-            const no = el('button', 'ws-pt-btn ws-pt-no' + (paying ? '' : ' active'), 'ما يدفع');
+            const yes = el('button', 'ws-pt-btn ws-pt-yes' + (paying && !lost ? ' active' : ''), 'يدفع');
+            const no = el('button', 'ws-pt-btn ws-pt-no' + (!paying && !lost ? ' active' : ''), 'ما يدفع');
+            const gone = el('button', 'ws-pt-btn ws-pt-lost' + (lost ? ' active' : ''), 'خسرناه');
             yes.addEventListener('click', (e) => {
                 e.stopPropagation();
-                if (paying) return;
+                if (paying && !lost) return;
                 const orig = (window.__readinessOriginal || {})[c.slug];
                 const guess = pay.amount > 0 ? pay.amount : (orig && orig.amount > 0 ? orig.amount : defaultMonthly);
                 savePrice(guess);
             });
-            no.addEventListener('click', (e) => { e.stopPropagation(); if (paying) savePrice(0); });
+            no.addEventListener('click', (e) => { e.stopPropagation(); if (paying || lost) savePrice(0); });
+            gone.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (lost) return;
+                const rec = Object.assign({}, prices[c.slug] || {}, { lost: true, lost_at: Date.now(), name: c.name || '' });
+                fdb.ref('client_prices/' + c.slug).set(rec)
+                    .then(() => paint(data, Object.assign({}, prices, { [c.slug]: rec })))
+                    .catch(err => { console.warn('lost save failed', err); alert('ما انحفظ، جرّب مرة ثانية'); });
+            });
             toggle.appendChild(yes);
             toggle.appendChild(no);
+            toggle.appendChild(gone);
             right.appendChild(toggle);
             right.appendChild(el('div', 'ws-pct ws-pct-' + level, score + '%'));
             top.appendChild(right);
