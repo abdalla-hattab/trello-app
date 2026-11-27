@@ -13684,23 +13684,23 @@ window.loadClientReadiness = function(box) {
             }
             row.appendChild(logo);
 
+            // Name on the right, percentage on the left, then the reason, then one long bar under all of it
             const info = el('div', 'ws-info');
+            const top = el('div', 'ws-top');
             const nameLine = el('div', 'ws-name');
             nameLine.appendChild(el('span', 'ws-rank', String(i + 1)));
             nameLine.appendChild(el('span', 'ws-name-text', c.name || c.slug || ''));
             if (c.kind) nameLine.appendChild(el('span', 'ws-kind', c.kind));
-            info.appendChild(nameLine);
+            top.appendChild(nameLine);
+            top.appendChild(el('div', 'ws-pct ws-pct-' + level, score + '%'));
+            info.appendChild(top);
             if (c.why) info.appendChild(el('div', 'ws-why', c.why));
-            row.appendChild(info);
-
-            const meter = el('div', 'ws-meter');
-            meter.appendChild(el('div', 'ws-pct ws-pct-' + level, score + '%'));
             const bar = el('div', 'ws-bar');
             const fill = el('div', 'ws-fill ws-fill-' + level);
             fill.style.width = score + '%';
             bar.appendChild(fill);
-            meter.appendChild(bar);
-            row.appendChild(meter);
+            info.appendChild(bar);
+            row.appendChild(info);
 
             // Tap the client: open below why it is not 100%
             const detail = el('div', 'ws-detail');
