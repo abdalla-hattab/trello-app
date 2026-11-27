@@ -13674,18 +13674,20 @@ window.loadClientReadiness = function(box) {
                 default_monthly: defaultMonthly,
             };
         }
+        const isSubscriber = (c) => c.pay && c.pay.amount > 0 && (c.pay.source === 'agreed' || c.pay.source === 'contract');
         if (totals) {
+            const subs = list.filter(isSubscriber);
+            const realSum = subs.reduce((sum, c) => sum + c.pay.amount, 0);
             const money = el('div', 'ws-money-hero');
             const num = el('div', 'ws-money-num');
-            num.appendChild(document.createTextNode(fmt(totals.month_sar)));
+            num.appendChild(document.createTextNode(fmt(realSum)));
             num.appendChild(el('span', 'ws-money-cur', ' ريال'));
             money.appendChild(num);
-            money.appendChild(el('div', 'ws-money-label', 'المتوقع نحصّله آخر الشهر'));
-            const parts = [];
-            if (totals.from_agreed) parts.push(`${totals.from_agreed} بسعر اتفاقك`);
-            if (totals.from_contract) parts.push(`${totals.from_contract} بسعر العقد`);
-            if (totals.from_default) parts.push(`${totals.from_default} بسعر مبدئي ${fmt(totals.default_monthly)} لين تعطيني سعر كل واحد`);
-            money.appendChild(el('div', 'ws-money-sub', `${totals.paying} عميل يدفعون: ` + parts.join('، ')));
+            money.appendChild(el('div', 'ws-money-label', `المشتركين الفعليين: ${subs.length} عميل (اتفاقك أو العقد)`));
+            const extra = totals.month_sar - realSum;
+            money.appendChild(el('div', 'ws-money-sub', extra > 0
+                ? `ولو اشترك اللي إعلاناتهم جابت طلبات بالسعر المبدئي: ${fmt(totals.month_sar)} ريال (+${fmt(extra)})`
+                : 'كل المبالغ هنا من اتفاقك أو العقد'));
             box.appendChild(money);
         }
 
@@ -13706,8 +13708,46 @@ window.loadClientReadiness = function(box) {
             box.appendChild(el('p', 'ws-empty', data ? 'ما فيه بيانات للحين.' : 'لحظة…'));
             return;
         }
-        const rows = el('div', 'ws-rows');
-        list.forEach((c, i) => {
+        const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
+        const sortMode = window.__wsSort || store('ws_sort') || 'subs';
+        const viewMode = window.__wsView || store('ws_view') || 'big';
+        const bar = el('div', 'ws-toolbar');
+        const seg = (label, options, current, onPick) => {
+            const g = el('div', 'ws-seg');
+            g.appendChild(el('span', 'ws-seg-label', label));
+            options.forEach(([key, text]) => {
+                const b = el('button', 'ws-seg-btn' + (key === current ? ' active' : ''), text);
+                b.addEventListener('click', (e) => { e.stopPropagation(); onPick(key); });
+                g.appendChild(b);
+            });
+            return g;
+        };
+        bar.appendChild(seg('الترتيب', [['subs', 'المشتركين أول، بعدين المحتملين'], ['score', 'بالنسبة']], sortMode,
+            (k) => { window.__wsSort = k; store('ws_sort', k); paint(data, prices); }));
+        bar.appendChild(seg('العرض', [['big', 'كبير'], ['compact', 'مختصر']], viewMode,
+            (k) => { window.__wsView = k; store('ws_view', k); paint(data, prices); }));
+        box.appendChild(bar);
+
+        const byScore = (a, b) => (Number(b.score) || 0) - (Number(a.score) || 0);
+        let groups;
+        if (sortMode === 'subs') {
+            const subs = list.filter(isSubscriber).sort(byScore);
+            const others = list.filter(c => !isSubscriber(c)).sort(byScore);
+            const subSum = subs.reduce((sum, c) => sum + c.pay.amount, 0);
+            groups = [
+                { title: `المشتركين (${subs.length}) · ${fmt(subSum)} ريال بالشهر`, items: subs },
+                { title: `المحتملين (${others.length}) · نمشي فيهم بالترتيب ونوصلهم 100%`, items: others },
+            ];
+        } else {
+            groups = [{ title: '', items: list.slice().sort(byScore) }];
+        }
+
+        const rows = el('div', 'ws-rows' + (viewMode === 'compact' ? ' ws-compact' : ''));
+        let rank = 0;
+        groups.forEach(group => {
+        if (group.title) rows.appendChild(el('div', 'ws-group-title', group.title));
+        group.items.forEach((c) => {
+            const i = rank++;
             const score = Math.max(0, Math.min(100, Number(c.score) || 0));
             const level = levelOf(score);
             const row = el('section', 'ws-row');
@@ -13844,6 +13884,7 @@ window.loadClientReadiness = function(box) {
             row.addEventListener('click', () => row.classList.toggle('open'));
 
             rows.appendChild(row);
+        });
         });
         box.appendChild(rows);
         if (overlay) overlay.scrollTop = keepScroll;

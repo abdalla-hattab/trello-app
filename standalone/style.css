@@ -302,6 +302,28 @@ body.ws-open .app-container { visibility: hidden; } /* the heavy board is not pa
 .ws-stat-low .ws-stat-num { color: #c9372c; }
 
 .ws-rows { display: flex; flex-direction: column; }
+.ws-toolbar { display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: center; margin-bottom: 24px; }
+.ws-seg { display: flex; align-items: center; gap: 6px; background: #f4f4f4; border-radius: 14px; padding: 6px; }
+.ws-seg-label { font-size: 14px; color: #5c5e62; font-weight: 600; padding: 0 10px; }
+.ws-seg-btn { border: none; background: transparent; font-size: 15px; font-weight: 600; color: #5c5e62; padding: 10px 16px; border-radius: 10px; cursor: pointer; }
+.ws-seg-btn.active { background: #fff; color: #171a20; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+.ws-group-title { font-size: 22px; font-weight: 700; padding: 28px 8px 12px; color: #171a20; }
+
+/* Compact view: every client on one short line, so the whole list fits on the screen */
+.ws-compact .ws-row { grid-template-columns: 56px minmax(0, 1fr); gap: 18px; padding: 10px 16px; border-radius: 12px; }
+.ws-compact .ws-logo { width: 56px; height: 56px; border-radius: 12px; }
+.ws-compact .ws-logo-empty { font-size: 22px; }
+.ws-compact .ws-info { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "top top" "bar bar"; row-gap: 8px; }
+.ws-compact .ws-top { grid-area: top; }
+.ws-compact .ws-why { display: none; }
+.ws-compact .ws-bar { grid-area: bar; height: 6px; }
+.ws-compact .ws-name-text { font-size: 19px; }
+.ws-compact .ws-rank { font-size: 14px; }
+.ws-compact .ws-kind { font-size: 12px; padding: 3px 10px; }
+.ws-compact .ws-pct { font-size: 26px; }
+.ws-compact .ws-pay { font-size: 17px; padding: 4px 8px; }
+.ws-compact .ws-pay-none { font-size: 15px; }
+.ws-compact .ws-group-title { font-size: 18px; padding: 20px 8px 8px; }
 .ws-row {
     display: grid;
     grid-template-columns: 140px minmax(0, 1fr);
