@@ -333,6 +333,24 @@ body {
 .ws-pct-mid { color: #a05f0a; }
 .ws-pct-low { color: #ae2e24; }
 .ws-empty { color: #626f86; font-size: 14px; }
+.ws-row { cursor: pointer; transition: border-color 0.2s, box-shadow 0.2s; }
+.ws-row:hover { border-color: #c7cbd3; }
+.ws-row.open { border-color: #b3b9c4; box-shadow: 0 4px 12px rgba(9,30,66,0.08); }
+.ws-detail { display: none; grid-column: 1 / -1; border-top: 1px solid #edf0f4; padding-top: 12px; margin-top: 2px; }
+.ws-row.open .ws-detail { display: block; }
+.ws-detail-title { font-size: 14px; font-weight: 700; margin-bottom: 10px; }
+.ws-part { padding: 8px 0; }
+.ws-part + .ws-part { border-top: 1px dashed #edf0f4; }
+.ws-part-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; }
+.ws-part-label { font-weight: 600; }
+.ws-part-score { color: #44546f; font-weight: 600; }
+.ws-part-full .ws-part-score { color: #1f845a; }
+.ws-part-bar { height: 6px; background: #edf0f4; border-radius: 999px; overflow: hidden; margin: 6px 0 4px; max-width: 360px; }
+.ws-part-fill { height: 100%; background: #8f7ee7; border-radius: 999px; }
+.ws-part-full .ws-part-fill { background: #22a06b; }
+.ws-gap { font-size: 12px; color: #626f86; line-height: 1.7; padding-right: 12px; position: relative; }
+.ws-gap::before { content: '•'; position: absolute; right: 0; color: #a5adba; }
+
 @media (max-width: 720px) {
     .ws-row { grid-template-columns: 44px 1fr; }
     .ws-logo { width: 44px; height: 44px; }

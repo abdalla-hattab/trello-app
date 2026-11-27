@@ -13686,6 +13686,29 @@ window.loadClientReadiness = function(box) {
             meter.appendChild(el('div', 'ws-pct ws-pct-' + level, score + '%'));
             row.appendChild(meter);
 
+            // Tap the client: open below why it is not 100%
+            const detail = el('div', 'ws-detail');
+            const parts = Array.isArray(c.breakdown) ? c.breakdown : [];
+            detail.appendChild(el('div', 'ws-detail-title', score >= 100 ? 'كامل 100%' : `ليش ${score}% مو 100%؟`));
+            parts.forEach(p => {
+                const got = Number(p.got) || 0, max = Number(p.max) || 0;
+                const line = el('div', 'ws-part' + (got >= max ? ' ws-part-full' : ''));
+                const top = el('div', 'ws-part-top');
+                top.appendChild(el('span', 'ws-part-label', p.label || ''));
+                top.appendChild(el('span', 'ws-part-score', got >= max ? `${got} من ${max} ✓` : `${got} من ${max}`));
+                line.appendChild(top);
+                const pb = el('div', 'ws-part-bar');
+                const pf = el('div', 'ws-part-fill');
+                pf.style.width = (max ? Math.round(got / max * 100) : 0) + '%';
+                pb.appendChild(pf);
+                line.appendChild(pb);
+                (Array.isArray(p.gaps) ? p.gaps : []).forEach(g => line.appendChild(el('div', 'ws-gap', g)));
+                detail.appendChild(line);
+            });
+            if (!parts.length) detail.appendChild(el('div', 'ws-gap', 'ما فيه تفاصيل للحين.'));
+            row.appendChild(detail);
+            row.addEventListener('click', () => row.classList.toggle('open'));
+
             rows.appendChild(row);
         });
         box.appendChild(rows);
