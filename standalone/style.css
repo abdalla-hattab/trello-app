@@ -271,6 +271,72 @@ body {
     background: #e2e4e9;
 }
 
+/* Client readiness list inside the White Screen */
+.white-screen-overlay { overflow-y: auto; }
+.ws-content {
+    direction: rtl;
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 72px 24px 80px;
+    color: #172b4d;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, sans-serif;
+}
+.ws-head { margin-bottom: 24px; }
+.ws-title { font-size: 26px; font-weight: 700; margin-bottom: 6px; }
+.ws-sub { font-size: 13px; color: #626f86; margin-bottom: 14px; }
+.ws-legend { display: flex; flex-wrap: wrap; gap: 8px; }
+.ws-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; color: #44546f; background: #f7f8f9;
+    border: 1px solid #e2e4e9; border-radius: 999px; padding: 4px 10px;
+}
+.ws-chip i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.ws-chip-high i { background: #22a06b; }
+.ws-chip-mid i { background: #e2a03f; }
+.ws-chip-low i { background: #c9372c; }
+.ws-rows { display: flex; flex-direction: column; gap: 10px; }
+.ws-row {
+    display: grid;
+    grid-template-columns: 52px 1fr 300px;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 16px;
+    border: 1px solid #e2e4e9;
+    border-radius: 12px;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(9,30,66,0.06);
+}
+.ws-logo {
+    width: 52px; height: 52px; border-radius: 12px; overflow: hidden;
+    border: 1px solid #e2e4e9; background: #fff;
+    display: flex; align-items: center; justify-content: center;
+}
+.ws-logo img { width: 100%; height: 100%; object-fit: contain; }
+.ws-logo-empty { background: #f1f2f4; color: #44546f; font-weight: 700; font-size: 20px; }
+.ws-info { min-width: 0; }
+.ws-name { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.ws-kind {
+    font-size: 11px; font-weight: 500; color: #626f86; background: #f1f2f4;
+    border-radius: 6px; padding: 2px 6px;
+}
+.ws-why { font-size: 12px; color: #626f86; margin-top: 4px; line-height: 1.6; }
+.ws-meter { display: flex; align-items: center; gap: 10px; }
+.ws-bar { flex: 1; height: 10px; background: #edf0f4; border-radius: 999px; overflow: hidden; }
+.ws-fill { height: 100%; border-radius: 999px; transition: width 0.4s ease; }
+.ws-fill-high { background: #22a06b; }
+.ws-fill-mid { background: #e2a03f; }
+.ws-fill-low { background: #c9372c; }
+.ws-pct { min-width: 44px; font-weight: 700; font-size: 15px; text-align: left; }
+.ws-pct-high { color: #1f845a; }
+.ws-pct-mid { color: #a05f0a; }
+.ws-pct-low { color: #ae2e24; }
+.ws-empty { color: #626f86; font-size: 14px; }
+@media (max-width: 720px) {
+    .ws-row { grid-template-columns: 44px 1fr; }
+    .ws-logo { width: 44px; height: 44px; }
+    .ws-meter { grid-column: 1 / -1; }
+}
+
 .ghost-list {
     opacity: 0.5;
     background: #e9e9e9;

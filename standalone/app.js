@@ -13612,9 +13612,90 @@ window.openWhiteScreen = function() {
         closeBtn.textContent = '×';
         closeBtn.onclick = () => window.closeWhiteScreen();
         ws.appendChild(closeBtn);
+        const content = document.createElement('div');
+        content.className = 'ws-content';
+        ws.appendChild(content);
         document.body.appendChild(ws);
     }
     ws.classList.add('active');
+    window.loadClientReadiness(ws.querySelector('.ws-content'));
+};
+
+// Client readiness list: who deserves a paid monthly subscription (score out of 100).
+// Data is written to Firebase "client_readiness" by scripts/client_readiness.py (Agent_Cloud).
+window.loadClientReadiness = function(box) {
+    if (!box) return;
+    const el = (tag, cls, text) => {
+        const n = document.createElement(tag);
+        if (cls) n.className = cls;
+        if (text !== undefined) n.textContent = text;
+        return n;
+    };
+    const paint = (data) => {
+        box.innerHTML = '';
+        const head = el('div', 'ws-head');
+        head.appendChild(el('h2', 'ws-title', 'مين يستاهل يشترك'));
+        const updated = data && data.updated ? ` · آخر تحديث ${data.updated}` : '';
+        head.appendChild(el('p', 'ws-sub', 'النسبة تقديرية من شغلنا معهم: المتجر، الإعلانات، المحتوى، ورضاهم' + updated));
+        const legend = el('div', 'ws-legend');
+        [['high', 'يستاهل يشترك الحين (75 وفوق)'], ['mid', 'قريب (50 لـ 74)'], ['low', 'لسا بعيد (تحت 50)']].forEach(([k, t]) => {
+            const chip = el('span', 'ws-chip ws-chip-' + k);
+            chip.appendChild(el('i'));
+            chip.appendChild(document.createTextNode(t));
+            legend.appendChild(chip);
+        });
+        head.appendChild(legend);
+        box.appendChild(head);
+
+        const list = (data && Array.isArray(data.clients)) ? data.clients : [];
+        if (!list.length) {
+            box.appendChild(el('p', 'ws-empty', 'ما فيه بيانات للحين.'));
+            return;
+        }
+        const rows = el('div', 'ws-rows');
+        list.forEach(c => {
+            const score = Math.max(0, Math.min(100, Number(c.score) || 0));
+            const level = score >= 75 ? 'high' : score >= 50 ? 'mid' : 'low';
+            const row = el('div', 'ws-row');
+
+            const logo = el('div', 'ws-logo');
+            if (c.logo) {
+                const img = el('img');
+                img.src = c.logo;
+                img.alt = c.name || '';
+                logo.appendChild(img);
+            } else {
+                logo.classList.add('ws-logo-empty');
+                logo.textContent = (c.name || '?').trim().charAt(0);
+            }
+            row.appendChild(logo);
+
+            const info = el('div', 'ws-info');
+            const nameLine = el('div', 'ws-name', c.name || c.slug || '');
+            if (c.kind) nameLine.appendChild(el('span', 'ws-kind', c.kind));
+            info.appendChild(nameLine);
+            if (c.why) info.appendChild(el('div', 'ws-why', c.why));
+            row.appendChild(info);
+
+            const meter = el('div', 'ws-meter');
+            const bar = el('div', 'ws-bar');
+            const fill = el('div', 'ws-fill ws-fill-' + level);
+            fill.style.width = score + '%';
+            bar.appendChild(fill);
+            meter.appendChild(bar);
+            meter.appendChild(el('div', 'ws-pct ws-pct-' + level, score + '%'));
+            row.appendChild(meter);
+
+            rows.appendChild(row);
+        });
+        box.appendChild(rows);
+    };
+    if (!box.dataset.loaded) paint(null);
+    if (typeof fdb === 'undefined' || !fdb) return;
+    fdb.ref('client_readiness').once('value').then(snap => {
+        box.dataset.loaded = '1';
+        paint(snap.val());
+    }).catch(err => console.warn('client readiness load failed', err));
 };
 
 window.closeWhiteScreen = function() {
