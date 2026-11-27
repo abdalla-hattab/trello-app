@@ -13760,7 +13760,8 @@ window.loadClientReadiness = function(box) {
                 const save = el('button', 'ws-pay-save', 'حفظ');
                 const cancel = el('button', 'ws-pay-cancel', 'إلغاء');
                 const reset = el('button', 'ws-pay-reset', 'رجّعه مبدئي');
-                [input, save, cancel, reset].forEach(n => n.addEventListener('click', e => e.stopPropagation()));
+                const noPay = el('button', 'ws-pay-zero', 'ما يدفع');
+                [input, save, cancel, reset, noPay].forEach(n => n.addEventListener('click', e => e.stopPropagation()));
                 const done = (newPrices) => paint(data, newPrices);
                 const doSave = () => {
                     const v = Math.max(0, Math.round(Number(input.value)));
@@ -13772,6 +13773,7 @@ window.loadClientReadiness = function(box) {
                         .catch(err => { save.disabled = false; console.warn('price save failed', err); alert('ما انحفظ، جرّب مرة ثانية'); });
                 };
                 save.addEventListener('click', doSave);
+                noPay.addEventListener('click', () => { input.value = '0'; doSave(); });
                 cancel.addEventListener('click', () => done(prices));
                 reset.addEventListener('click', () => {
                     const next = Object.assign({}, prices);
@@ -13790,6 +13792,7 @@ window.loadClientReadiness = function(box) {
                 payEl.appendChild(input);
                 payEl.appendChild(el('span', 'ws-pay-cur', 'ريال'));
                 payEl.appendChild(save);
+                payEl.appendChild(noPay);
                 payEl.appendChild(cancel);
                 if (pay.source === 'agreed') payEl.appendChild(reset);
                 setTimeout(() => input.focus(), 0);

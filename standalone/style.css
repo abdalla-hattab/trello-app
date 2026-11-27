@@ -321,7 +321,7 @@ body.ws-open .app-container { visibility: hidden; } /* the heavy board is not pa
     background: #fff; border: 1px solid #ececec;
     display: flex; align-items: center; justify-content: center;
 }
-.ws-logo img { width: 86%; height: 86%; object-fit: contain; }
+.ws-logo img { width: 100%; height: 100%; object-fit: contain; }
 .ws-logo-empty { background: #f4f4f4; color: #5c5e62; font-weight: 600; font-size: 52px; }
 .ws-info { min-width: 0; }
 .ws-name { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -349,6 +349,7 @@ body.ws-open .app-container { visibility: hidden; } /* the heavy board is not pa
 .ws-pay-cur { font-size: 16px; color: #5c5e62; }
 .ws-pay-save, .ws-pay-cancel, .ws-pay-reset { font-size: 14px; font-weight: 600; border: none; border-radius: 10px; padding: 8px 14px; cursor: pointer; }
 .ws-pay-save { background: #171a20; color: #fff; }
+.ws-pay-zero { font-size: 14px; font-weight: 600; border: none; border-radius: 10px; padding: 8px 14px; cursor: pointer; background: #ffeceb; color: #ae2e24; }
 .ws-pay-cancel { background: #e8e8e8; color: #171a20; }
 .ws-pay-reset { background: transparent; color: #5c5e62; text-decoration: underline; }
 .ws-pct-high { color: #1f845a; }
