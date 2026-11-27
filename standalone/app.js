@@ -13637,6 +13637,60 @@ window.loadClientReadiness = function(box) {
         if (text !== undefined) n.textContent = text;
         return n;
     };
+    // The supervisor's voice notes about each client.
+    // Firebase: client_voice_meta/<slug>/<id> (date, length, text once written) and client_voice_audio/<id> (the sound until it is written out).
+    // scripts/client_voice_notes.py (Agent_Cloud) writes them out, saves them in the client's file, then removes the sound.
+    window.__wsVoice = window.__wsVoice || {};
+    window.__wsOpen = window.__wsOpen || new Set();
+    const voiceFmt = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+    const startRec = (c, repaint) => {
+        if (window.__wsRec) return;
+        if (!navigator.mediaDevices || !window.MediaRecorder) { alert('المتصفح ما يدعم التسجيل'); return; }
+        navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+            const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(m => MediaRecorder.isTypeSupported(m)) || '';
+            const rec = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 32000 } : undefined);
+            const chunks = [];
+            rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+            const state = { slug: c.slug, name: c.name || '', rec, stream, chunks, start: Date.now(), saving: false };
+            window.__wsRec = state;
+            rec.onstop = () => {
+                stream.getTracks().forEach(t => t.stop());
+                clearInterval(state.tick);
+                clearTimeout(state.cap);
+                const seconds = Math.round((Date.now() - state.start) / 1000);
+                const blob = new Blob(chunks, { type: rec.mimeType || mime || 'audio/webm' });
+                if (seconds < 1 || !blob.size) { window.__wsRec = null; repaint(); return; }
+                state.saving = true;
+                repaint();
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const b64 = String(reader.result).split(',')[1] || '';
+                    const ref = fdb.ref('client_voice_meta/' + c.slug).push();
+                    const meta = { at: Date.now(), seconds, name: state.name, status: 'new' };
+                    fdb.ref('client_voice_audio/' + ref.key).set({ slug: c.slug, mime: blob.type, data: b64, at: meta.at })
+                        .then(() => ref.set(meta))
+                        .then(() => {
+                            window.__wsVoice[c.slug] = Object.assign({}, window.__wsVoice[c.slug] || {}, { [ref.key]: meta });
+                            window.__wsRec = null;
+                            window.__wsJustSaved = c.slug;
+                            setTimeout(() => { if (window.__wsJustSaved === c.slug) { window.__wsJustSaved = null; repaint(); } }, 2500);
+                            repaint();
+                        })
+                        .catch(err => { console.warn('voice save failed', err); window.__wsRec = null; alert('ما انحفظ التسجيل، جرّب مرة ثانية'); repaint(); });
+                };
+                reader.readAsDataURL(blob);
+            };
+            rec.start(1000);
+            state.tick = setInterval(() => {
+                const t = document.querySelector('.ws-mic.recording .ws-mic-time');
+                if (t) t.textContent = voiceFmt((Date.now() - state.start) / 1000);
+            }, 500);
+            state.cap = setTimeout(() => { if (rec.state === 'recording') rec.stop(); }, 15 * 60 * 1000);
+            repaint();
+        }).catch(() => alert('اسمح للموقع يستخدم المايك من فوق جنب الرابط، وجرّب مرة ثانية'));
+    };
+    window.__wsStopRec = () => { const r = window.__wsRec; if (r && r.rec && r.rec.state === 'recording') r.rec.stop(); };
+
     const paint = (data, prices) => {
         const overlay = document.getElementById('white-screen-overlay');
         const keepScroll = overlay ? overlay.scrollTop : 0;
@@ -13851,6 +13905,31 @@ window.loadClientReadiness = function(box) {
                 if (pay.source === 'agreed') payEl.appendChild(reset);
                 setTimeout(() => input.focus(), 0);
             });
+            // Mic: tap to record a note about this client, tap again to stop and save
+            const notes = window.__wsVoice[c.slug] || {};
+            const noteCount = Object.keys(notes).length;
+            const recNow = window.__wsRec && window.__wsRec.slug === c.slug;
+            const mic = el('button', 'ws-mic' + (recNow ? (window.__wsRec.saving ? ' saving' : ' recording') : '') + (window.__wsJustSaved === c.slug ? ' saved' : ''));
+            if (recNow && window.__wsRec.saving) {
+                mic.appendChild(el('span', 'ws-mic-label', 'يحفظ…'));
+            } else if (recNow) {
+                mic.appendChild(el('span', 'ws-mic-dot'));
+                mic.appendChild(el('span', 'ws-mic-time', voiceFmt((Date.now() - window.__wsRec.start) / 1000)));
+                mic.appendChild(el('span', 'ws-mic-label', 'إيقاف'));
+            } else if (window.__wsJustSaved === c.slug) {
+                mic.appendChild(el('span', 'ws-mic-label', '✓ انحفظ'));
+            } else {
+                mic.appendChild(el('span', 'ws-mic-icon', '🎙'));
+                if (noteCount) mic.appendChild(el('span', 'ws-mic-count', String(noteCount)));
+            }
+            mic.title = recNow ? 'اضغط عشان توقف وتحفظ' : 'سجّل صوت عن هذا العميل';
+            mic.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (recNow) { if (!window.__wsRec.saving) window.__wsStopRec(); return; }
+                if (window.__wsRec) { alert('فيه تسجيل شغّال لعميل ثاني، وقّفه أول'); return; }
+                startRec(c, () => paint(data, prices));
+            });
+            right.appendChild(mic);
             right.appendChild(payEl);
             // Pays / does not pay: one tap, right next to the price
             const toggle = el('div', 'ws-paytoggle');
@@ -13897,6 +13976,39 @@ window.loadClientReadiness = function(box) {
                     : (c.pay.note || 'لسا ما يدفع');
                 detail.appendChild(el('div', 'ws-pay-note', payLine));
             }
+            const noteIds = Object.keys(notes).sort((a, b) => (notes[b].at || 0) - (notes[a].at || 0));
+            if (noteIds.length) {
+                const vbox = el('div', 'ws-voice');
+                vbox.appendChild(el('div', 'ws-voice-title', `تسجيلاتك عن ${c.name || 'العميل'} (${noteIds.length})`));
+                noteIds.forEach(id => {
+                    const n = notes[id];
+                    const item = el('div', 'ws-voice-item');
+                    const d = new Date(n.at || 0);
+                    const when = `${d.getDate()}-${d.getMonth() + 1}-${d.getFullYear()} · ${voiceFmt(n.seconds || 0)}`;
+                    item.appendChild(el('div', 'ws-voice-when', when));
+                    item.appendChild(el('div', 'ws-voice-text' + (n.text ? '' : ' pending'), n.text || 'لسا ما انكتب. بيتكتب وينحفظ في ملف العميل أول ما أشتغل في محادثة مدير العمليات.'));
+                    if (!n.text) {
+                        const play = el('button', 'ws-voice-play', '▶ اسمعه');
+                        play.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            play.disabled = true;
+                            fdb.ref('client_voice_audio/' + id).once('value').then(sn => {
+                                const a = sn.val();
+                                if (!a || !a.data) { play.textContent = 'انكتب وانشال الصوت'; return; }
+                                const audio = el('audio');
+                                audio.controls = true;
+                                audio.src = `data:${a.mime || 'audio/webm'};base64,${a.data}`;
+                                audio.addEventListener('click', ev => ev.stopPropagation());
+                                play.replaceWith(audio);
+                                audio.play().catch(() => {});
+                            });
+                        });
+                        item.appendChild(play);
+                    }
+                    vbox.appendChild(item);
+                });
+                detail.appendChild(vbox);
+            }
             detail.appendChild(el('div', 'ws-detail-title', score >= 100 ? 'كامل 100%' : `ليش ${score}% مو 100%؟`));
             const tiles = el('div', 'ws-tiles');
             parts.forEach(p => {
@@ -13920,7 +14032,11 @@ window.loadClientReadiness = function(box) {
             detail.appendChild(tiles);
             if (!parts.length) detail.appendChild(el('div', 'ws-gap', 'ما فيه تفاصيل للحين.'));
             row.appendChild(detail);
-            row.addEventListener('click', () => row.classList.toggle('open'));
+            if (window.__wsOpen.has(c.slug)) row.classList.add('open');
+            row.addEventListener('click', () => {
+                row.classList.toggle('open');
+                if (row.classList.contains('open')) window.__wsOpen.add(c.slug); else window.__wsOpen.delete(c.slug);
+            });
 
             rows.appendChild(row);
         });
@@ -13930,8 +14046,9 @@ window.loadClientReadiness = function(box) {
     };
     if (!box.dataset.loaded) paint(null);
     if (typeof fdb === 'undefined' || !fdb) return;
-    Promise.all([fdb.ref('client_readiness').once('value'), fdb.ref('client_prices').once('value')]).then(([snap, pricesSnap]) => {
+    Promise.all([fdb.ref('client_readiness').once('value'), fdb.ref('client_prices').once('value'), fdb.ref('client_voice_meta').once('value')]).then(([snap, pricesSnap, voiceSnap]) => {
         box.dataset.loaded = '1';
+        window.__wsVoice = voiceSnap.val() || {};
         const data = snap.val();
         window.__readinessOriginal = {};
         ((data && data.clients) || []).forEach(c => { if (c && c.slug) window.__readinessOriginal[c.slug] = JSON.parse(JSON.stringify(c.pay || {})); });
@@ -13940,6 +14057,7 @@ window.loadClientReadiness = function(box) {
 };
 
 window.closeWhiteScreen = function() {
+    if (window.__wsStopRec) window.__wsStopRec();
     const ws = document.getElementById('white-screen-overlay');
     if (ws) ws.classList.remove('active');
     document.body.classList.remove('ws-open');

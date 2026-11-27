@@ -306,6 +306,28 @@ body.ws-open .app-container { visibility: hidden; } /* the heavy board is not pa
 .ws-pt-lost.active { background: #c9372c; color: #fff; }
 .ws-row-lost { opacity: 0.55; }
 .ws-row-lost:hover { opacity: 1; }
+.ws-mic { display: inline-flex; align-items: center; gap: 8px; border: 1px solid #e2e2e2; background: #fff; border-radius: 999px; height: 52px; min-width: 52px; padding: 0 14px; justify-content: center; cursor: pointer; font-family: inherit; font-size: 17px; font-weight: 700; color: #171a20; position: relative; }
+.ws-mic:hover { background: #f4f4f4; }
+.ws-mic-icon { font-size: 22px; line-height: 1; }
+.ws-mic-count { background: #171a20; color: #fff; font-size: 13px; border-radius: 999px; min-width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; padding: 0 6px; }
+.ws-mic.recording { background: #c9372c; border-color: #c9372c; color: #fff; }
+.ws-mic.recording:hover { background: #b02d23; }
+.ws-mic-dot { width: 12px; height: 12px; border-radius: 50%; background: #fff; animation: wsMicPulse 1s ease-in-out infinite; }
+@keyframes wsMicPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+.ws-mic-time { font-variant-numeric: tabular-nums; direction: ltr; }
+.ws-mic.saving { background: #f4f4f4; color: #5c5e62; }
+.ws-mic.saved { background: #1f9d55; border-color: #1f9d55; color: #fff; }
+.ws-compact .ws-mic { height: 38px; min-width: 38px; font-size: 14px; padding: 0 10px; }
+.ws-compact .ws-mic-icon { font-size: 17px; }
+.ws-voice { background: #fff; border: 1px solid #ececec; border-radius: 16px; padding: 18px 22px; margin: 4px 0 22px; }
+.ws-voice-title { font-size: 19px; font-weight: 700; margin-bottom: 12px; }
+.ws-voice-item { padding: 12px 0; border-top: 1px solid #f0f0f0; }
+.ws-voice-item:first-of-type { border-top: none; }
+.ws-voice-when { font-size: 14px; color: #8e8e8e; margin-bottom: 6px; }
+.ws-voice-text { font-size: 18px; line-height: 1.7; color: #171a20; white-space: pre-wrap; }
+.ws-voice-text.pending { color: #8e8e8e; font-size: 16px; }
+.ws-voice-play { margin-top: 8px; border: none; background: #f0f0f0; border-radius: 10px; padding: 8px 16px; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.ws-voice audio { margin-top: 8px; width: 100%; max-width: 520px; }
 .ws-pay-hidden { display: none !important; }
 .ws-paytoggle { display: inline-flex; background: #f0f0f0; border-radius: 14px; padding: 5px; gap: 4px; }
 .ws-pt-btn { border: none; background: transparent; font-size: 21px; font-weight: 700; color: #8e8e8e; padding: 10px 22px; border-radius: 9px; cursor: pointer; font-family: inherit; }
