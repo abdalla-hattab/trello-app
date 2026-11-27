@@ -338,6 +338,19 @@ body.ws-open .app-container { visibility: hidden; } /* the heavy board is not pa
 .ws-pay-tag { font-size: 12px; font-weight: 500; color: #5c5e62; background: #f0f0f0; border-radius: 999px; padding: 3px 10px; }
 .ws-pay-contract .ws-pay-tag { background: #e3fcef; color: #1f845a; }
 .ws-pay-note { font-size: 15px; color: #171a20; font-weight: 500; margin-bottom: 14px; }
+.ws-pay { cursor: pointer; border-radius: 12px; padding: 6px 10px; transition: background 0.2s; }
+.ws-pay:hover { background: #f4f4f4; }
+.ws-pay-edit { font-size: 16px; color: #b0b0b5; }
+.ws-pay:hover .ws-pay-edit { color: #5c5e62; }
+.ws-pay-agreed { color: #171a20; }
+.ws-pay-agreed .ws-pay-tag { background: #e9f2ff; color: #0c66e4; }
+.ws-pay-editing { background: #f4f4f4; cursor: default; }
+.ws-pay-input { width: 130px; font-size: 22px; font-weight: 600; padding: 6px 10px; border: 1px solid #c7cbd3; border-radius: 10px; background: #fff; color: #171a20; text-align: center; }
+.ws-pay-cur { font-size: 16px; color: #5c5e62; }
+.ws-pay-save, .ws-pay-cancel, .ws-pay-reset { font-size: 14px; font-weight: 600; border: none; border-radius: 10px; padding: 8px 14px; cursor: pointer; }
+.ws-pay-save { background: #171a20; color: #fff; }
+.ws-pay-cancel { background: #e8e8e8; color: #171a20; }
+.ws-pay-reset { background: transparent; color: #5c5e62; text-decoration: underline; }
 .ws-pct-high { color: #1f845a; }
 .ws-pct-mid { color: #b0700a; }
 .ws-pct-low { color: #c9372c; }

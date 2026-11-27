@@ -13637,9 +13637,20 @@ window.loadClientReadiness = function(box) {
         if (text !== undefined) n.textContent = text;
         return n;
     };
-    const paint = (data) => {
+    const paint = (data, prices) => {
+        const overlay = document.getElementById('white-screen-overlay');
+        const keepScroll = overlay ? overlay.scrollTop : 0;
         box.innerHTML = '';
         const list = (data && Array.isArray(data.clients)) ? data.clients : [];
+        prices = prices || {};
+        const defaultMonthly = (data && data.totals && data.totals.default_monthly) || 1500;
+        // The supervisor's own agreed price beats everything (saved in Firebase "client_prices", never overwritten by my updates)
+        list.forEach(c => {
+            const agreed = prices[c.slug];
+            if (agreed && typeof agreed.monthly_sar === 'number') {
+                c.pay = { amount: agreed.monthly_sar, source: 'agreed', note: 'اتفاقك معه' };
+            }
+        });
         const levelOf = (score) => score >= 75 ? 'high' : score >= 50 ? 'mid' : 'low';
 
         const head = el('header', 'ws-head');
@@ -13650,7 +13661,19 @@ window.loadClientReadiness = function(box) {
 
         // What we expect to collect at the end of the month
         const fmt = (n) => Number(n || 0).toLocaleString('en-US');
-        const totals = data && data.totals;
+        let totals = null;
+        if (data) {
+            const paying = list.filter(c => c.pay && c.pay.amount > 0);
+            const bySource = (k) => paying.filter(c => c.pay.source === k).length;
+            totals = {
+                month_sar: paying.reduce((sum, c) => sum + c.pay.amount, 0),
+                paying: paying.length,
+                from_agreed: bySource('agreed'),
+                from_contract: bySource('contract'),
+                from_default: bySource('default'),
+                default_monthly: defaultMonthly,
+            };
+        }
         if (totals) {
             const money = el('div', 'ws-money-hero');
             const num = el('div', 'ws-money-num');
@@ -13659,6 +13682,7 @@ window.loadClientReadiness = function(box) {
             money.appendChild(num);
             money.appendChild(el('div', 'ws-money-label', 'المتوقع نحصّله آخر الشهر'));
             const parts = [];
+            if (totals.from_agreed) parts.push(`${totals.from_agreed} بسعر اتفاقك`);
             if (totals.from_contract) parts.push(`${totals.from_contract} بسعر العقد`);
             if (totals.from_default) parts.push(`${totals.from_default} بسعر مبدئي ${fmt(totals.default_monthly)} لين تعطيني سعر كل واحد`);
             money.appendChild(el('div', 'ws-money-sub', `${totals.paying} عميل يدفعون: ` + parts.join('، ')));
@@ -13712,12 +13736,64 @@ window.loadClientReadiness = function(box) {
             const right = el('div', 'ws-top-side');
             const pay = c.pay || { amount: 0, source: 'none' };
             const payEl = el('div', 'ws-pay ws-pay-' + (pay.amount > 0 ? pay.source : 'none'));
+            const tagText = { agreed: 'اتفاقك', contract: 'من العقد', default: 'مبدئي' };
             if (pay.amount > 0) {
                 payEl.appendChild(document.createTextNode(`${fmt(pay.amount)} ريال`));
-                payEl.appendChild(el('span', 'ws-pay-tag', pay.source === 'contract' ? 'من العقد' : 'مبدئي'));
+                payEl.appendChild(el('span', 'ws-pay-tag', tagText[pay.source] || 'مبدئي'));
             } else {
-                payEl.textContent = 'لسا ما يدفع';
+                payEl.textContent = pay.source === 'agreed' ? 'ما يدفع (اتفاقك)' : 'لسا ما يدفع';
             }
+            payEl.appendChild(el('span', 'ws-pay-edit', '✎'));
+            payEl.title = 'اضغط وغيّر المبلغ المتفق عليه';
+            // Tap the amount: type the agreed monthly price and save (Enter = save, Esc = cancel)
+            payEl.addEventListener('click', (ev) => {
+                ev.stopPropagation();
+                if (payEl.querySelector('input')) return;
+                payEl.innerHTML = '';
+                payEl.classList.add('ws-pay-editing');
+                const input = el('input', 'ws-pay-input');
+                input.type = 'number';
+                input.min = '0';
+                input.step = '50';
+                input.value = pay.amount > 0 ? String(pay.amount) : '';
+                input.placeholder = 'المبلغ بالشهر';
+                const save = el('button', 'ws-pay-save', 'حفظ');
+                const cancel = el('button', 'ws-pay-cancel', 'إلغاء');
+                const reset = el('button', 'ws-pay-reset', 'رجّعه مبدئي');
+                [input, save, cancel, reset].forEach(n => n.addEventListener('click', e => e.stopPropagation()));
+                const done = (newPrices) => paint(data, newPrices);
+                const doSave = () => {
+                    const v = Math.max(0, Math.round(Number(input.value)));
+                    if (input.value === '' || isNaN(v)) { input.focus(); return; }
+                    const next = Object.assign({}, prices, { [c.slug]: { monthly_sar: v, updated_at: Date.now() } });
+                    save.disabled = true;
+                    fdb.ref('client_prices/' + c.slug).set({ monthly_sar: v, updated_at: Date.now(), name: c.name || '' })
+                        .then(() => done(next))
+                        .catch(err => { save.disabled = false; console.warn('price save failed', err); alert('ما انحفظ، جرّب مرة ثانية'); });
+                };
+                save.addEventListener('click', doSave);
+                cancel.addEventListener('click', () => done(prices));
+                reset.addEventListener('click', () => {
+                    const next = Object.assign({}, prices);
+                    delete next[c.slug];
+                    fdb.ref('client_prices/' + c.slug).remove().then(() => {
+                        // back to the automatic price from my update
+                        const fresh = (window.__readinessOriginal || {})[c.slug];
+                        if (fresh) c.pay = JSON.parse(JSON.stringify(fresh));
+                        done(next);
+                    });
+                });
+                input.addEventListener('keydown', e => {
+                    if (e.key === 'Enter') doSave();
+                    if (e.key === 'Escape') { e.stopPropagation(); done(prices); }
+                });
+                payEl.appendChild(input);
+                payEl.appendChild(el('span', 'ws-pay-cur', 'ريال'));
+                payEl.appendChild(save);
+                payEl.appendChild(cancel);
+                if (pay.source === 'agreed') payEl.appendChild(reset);
+                setTimeout(() => input.focus(), 0);
+            });
             right.appendChild(payEl);
             right.appendChild(el('div', 'ws-pct ws-pct-' + level, score + '%'));
             top.appendChild(right);
@@ -13767,12 +13843,16 @@ window.loadClientReadiness = function(box) {
             rows.appendChild(row);
         });
         box.appendChild(rows);
+        if (overlay) overlay.scrollTop = keepScroll;
     };
     if (!box.dataset.loaded) paint(null);
     if (typeof fdb === 'undefined' || !fdb) return;
-    fdb.ref('client_readiness').once('value').then(snap => {
+    Promise.all([fdb.ref('client_readiness').once('value'), fdb.ref('client_prices').once('value')]).then(([snap, pricesSnap]) => {
         box.dataset.loaded = '1';
-        paint(snap.val());
+        const data = snap.val();
+        window.__readinessOriginal = {};
+        ((data && data.clients) || []).forEach(c => { if (c && c.slug) window.__readinessOriginal[c.slug] = JSON.parse(JSON.stringify(c.pay || {})); });
+        paint(data, pricesSnap.val() || {});
     }).catch(err => console.warn('client readiness load failed', err));
 };
 
