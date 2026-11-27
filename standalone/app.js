@@ -62,11 +62,32 @@ if (typeof firebase !== 'undefined') {
     fdb = firebase.database();
 }
 
+// Each person keeps their own zoom and pan on this device. The shared board in Firebase
+// still carries a camera, but other people's zoom no longer moves your board (that made it jump).
+const LOCAL_CAMERAS_KEY = 'managing_local_cameras';
+function readLocalCameras() {
+    try { return JSON.parse(localStorage.getItem(LOCAL_CAMERAS_KEY) || '{}') || {}; } catch (e) { return {}; }
+}
+function rememberLocalCameras() {
+    const map = readLocalCameras();
+    (boards || []).forEach(b => {
+        if (b && b.id && b.camera) map[b.id] = { x: b.camera.x, y: b.camera.y, z: b.camera.z };
+    });
+    try { localStorage.setItem(LOCAL_CAMERAS_KEY, JSON.stringify(map)); } catch (e) {}
+}
+function applyLocalCameras() {
+    const map = readLocalCameras();
+    (boards || []).forEach(b => {
+        if (b && b.id && map[b.id]) b.camera = { x: map[b.id].x, y: map[b.id].y, z: map[b.id].z };
+    });
+}
+
 function initFirebaseSync() {
     if (!fdb) return;
     const rootRef = fdb.ref('agency_trello_app_data');
     
     // Optimistic UI: Render whatever we have in localStorage immediately.
+    if (!localStorage.getItem(LOCAL_CAMERAS_KEY)) rememberLocalCameras();
     ensureBoardStructure();
     if (typeof render === 'function') render();
     if (typeof initKanbanPan === 'function') initKanbanPan();
@@ -78,10 +99,11 @@ function initFirebaseSync() {
 
         if (remoteData && remoteData.boards) {
             const localStr = firebaseStr(boards);
-            const remoteStr = firebaseStr(remoteData.boards);
 
-            // Server has data, use it!
+            // Server has data, use it! (but keep this device's own zoom/pan)
             boards = remoteData.boards;
+            applyLocalCameras();
+            const remoteStr = firebaseStr(boards);
             activeBoardId = remoteData.activeBoardId || activeBoardId;
 
             // ALWAYS ensure board structure since Firebase strips empty arrays like list.cards = []
@@ -140,10 +162,11 @@ function initFirebaseSync() {
             
             if (updated && updated.boards) {
                 const localStr = firebaseStr(boards);
-                const remoteStr = firebaseStr(updated.boards);
                 
                 // Always ensure structure to inject missing Firebase arrays for incoming updates
                 boards = updated.boards;
+                applyLocalCameras(); // someone else's zoom/pan must not move this screen
+                const remoteStr = firebaseStr(boards);
                 activeBoardId = updated.activeBoardId || activeBoardId;
                 ensureBoardStructure();
                 
@@ -168,6 +191,7 @@ function initFirebaseSync() {
 }
 
 function saveState() {
+    rememberLocalCameras();
     boards.forEach(board => {
         if (board.lists && board.connections) {
             // Garbage collect totally orphaned tracker lists

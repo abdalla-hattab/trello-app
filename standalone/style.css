@@ -6,7 +6,9 @@
 }
 
 html {
-    background-color: #1e1b4b; /* Safest absolute fallback */
+    /* Same gradient as body, so a sudden resize (e.g. a browser bar closing) never shows a dark strip */
+    background: linear-gradient(135deg, #1e1b4b, #6b21a8, #9d174d) fixed;
+    background-color: #6b21a8; /* Fill colour the browser uses before it repaints */
 }
 
 body {
