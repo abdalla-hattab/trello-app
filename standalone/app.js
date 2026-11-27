@@ -9776,6 +9776,13 @@ function renderKanbanApp(activeBoard) {
         }
     });
 
+    // White Screen button, same look as "Add another list", sits right next to it
+    const whiteScreenBtn = document.createElement('button');
+    whiteScreenBtn.className = 'kanban-add-list-btn kanban-white-screen-btn';
+    whiteScreenBtn.textContent = 'White Screen';
+    whiteScreenBtn.onclick = () => window.openWhiteScreen();
+    canvas.appendChild(whiteScreenBtn);
+
     const addListBtn = document.createElement('button');
     addListBtn.className = 'kanban-add-list-btn';
     addListBtn.innerHTML = `+ Add another list`;
@@ -13588,4 +13595,34 @@ window.startAgent = function() {
 
 document.addEventListener('DOMContentLoaded', () => {
     initFirebaseSync();
+});
+
+
+// White Screen: a blank white page on top of the board, in the same tab.
+// It lives on <body>, so the board re-rendering every few seconds never closes it.
+window.openWhiteScreen = function() {
+    let ws = document.getElementById('white-screen-overlay');
+    if (!ws) {
+        ws = document.createElement('div');
+        ws.id = 'white-screen-overlay';
+        ws.className = 'white-screen-overlay';
+        const closeBtn = document.createElement('button');
+        closeBtn.className = 'white-screen-close';
+        closeBtn.title = 'Close';
+        closeBtn.textContent = '×';
+        closeBtn.onclick = () => window.closeWhiteScreen();
+        ws.appendChild(closeBtn);
+        document.body.appendChild(ws);
+    }
+    ws.classList.add('active');
+};
+
+window.closeWhiteScreen = function() {
+    const ws = document.getElementById('white-screen-overlay');
+    if (ws) ws.classList.remove('active');
+};
+
+document.addEventListener('keydown', (e) => {
+    const ws = document.getElementById('white-screen-overlay');
+    if (e.key === 'Escape' && ws && ws.classList.contains('active')) window.closeWhiteScreen();
 });
