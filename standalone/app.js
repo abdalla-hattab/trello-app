@@ -13775,15 +13775,21 @@ window.loadClientReadiness = function(box) {
             top.appendChild(nameLine);
             const right = el('div', 'ws-top-side');
             const pay = c.pay || { amount: 0, source: 'none' };
-            const payEl = el('div', 'ws-pay ws-pay-' + (pay.amount > 0 ? pay.source : 'none'));
-            const tagText = { agreed: 'اتفاقك', contract: 'من العقد', default: 'مبدئي' };
-            if (pay.amount > 0) {
+            const paying = isSubscriber(c);
+            // Save the supervisor's price in "client_prices" and repaint (0 = does not pay)
+            const savePrice = (v) => {
+                const rec = { monthly_sar: v, updated_at: Date.now(), name: c.name || '' };
+                return fdb.ref('client_prices/' + c.slug).set(rec)
+                    .then(() => paint(data, Object.assign({}, prices, { [c.slug]: rec })))
+                    .catch(err => { console.warn('price save failed', err); alert('ما انحفظ، جرّب مرة ثانية'); });
+            };
+            const payEl = el('div', 'ws-pay ws-pay-' + (paying ? 'agreed' : 'none'));
+            if (paying) {
                 payEl.appendChild(document.createTextNode(`${fmt(pay.amount)} ريال`));
-                payEl.appendChild(el('span', 'ws-pay-tag', tagText[pay.source] || 'مبدئي'));
+                payEl.appendChild(el('span', 'ws-pay-edit', '✎'));
             } else {
-                payEl.textContent = pay.source === 'agreed' ? 'ما يدفع (اتفاقك)' : 'لسا ما يدفع';
+                payEl.classList.add('ws-pay-hidden');
             }
-            payEl.appendChild(el('span', 'ws-pay-edit', '✎'));
             payEl.title = 'اضغط وغيّر المبلغ المتفق عليه';
             // Tap the amount: type the agreed monthly price and save (Enter = save, Esc = cancel)
             payEl.addEventListener('click', (ev) => {
@@ -13799,21 +13805,16 @@ window.loadClientReadiness = function(box) {
                 input.placeholder = 'المبلغ بالشهر';
                 const save = el('button', 'ws-pay-save', 'حفظ');
                 const cancel = el('button', 'ws-pay-cancel', 'إلغاء');
-                const reset = el('button', 'ws-pay-reset', 'رجّعه مبدئي');
-                const noPay = el('button', 'ws-pay-zero', 'ما يدفع');
-                [input, save, cancel, reset, noPay].forEach(n => n.addEventListener('click', e => e.stopPropagation()));
+                const reset = el('button', 'ws-pay-reset', 'رجّعه للأصل');
+                [input, save, cancel, reset].forEach(n => n.addEventListener('click', e => e.stopPropagation()));
                 const done = (newPrices) => paint(data, newPrices);
                 const doSave = () => {
                     const v = Math.max(0, Math.round(Number(input.value)));
                     if (input.value === '' || isNaN(v)) { input.focus(); return; }
-                    const next = Object.assign({}, prices, { [c.slug]: { monthly_sar: v, updated_at: Date.now() } });
                     save.disabled = true;
-                    fdb.ref('client_prices/' + c.slug).set({ monthly_sar: v, updated_at: Date.now(), name: c.name || '' })
-                        .then(() => done(next))
-                        .catch(err => { save.disabled = false; console.warn('price save failed', err); alert('ما انحفظ، جرّب مرة ثانية'); });
+                    savePrice(v).finally(() => { save.disabled = false; });
                 };
                 save.addEventListener('click', doSave);
-                noPay.addEventListener('click', () => { input.value = '0'; doSave(); });
                 cancel.addEventListener('click', () => done(prices));
                 reset.addEventListener('click', () => {
                     const next = Object.assign({}, prices);
@@ -13832,12 +13833,26 @@ window.loadClientReadiness = function(box) {
                 payEl.appendChild(input);
                 payEl.appendChild(el('span', 'ws-pay-cur', 'ريال'));
                 payEl.appendChild(save);
-                payEl.appendChild(noPay);
                 payEl.appendChild(cancel);
                 if (pay.source === 'agreed') payEl.appendChild(reset);
                 setTimeout(() => input.focus(), 0);
             });
             right.appendChild(payEl);
+            // Pays / does not pay: one tap, right next to the price
+            const toggle = el('div', 'ws-paytoggle');
+            const yes = el('button', 'ws-pt-btn ws-pt-yes' + (paying ? ' active' : ''), 'يدفع');
+            const no = el('button', 'ws-pt-btn ws-pt-no' + (paying ? '' : ' active'), 'ما يدفع');
+            yes.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (paying) return;
+                const orig = (window.__readinessOriginal || {})[c.slug];
+                const guess = pay.amount > 0 ? pay.amount : (orig && orig.amount > 0 ? orig.amount : defaultMonthly);
+                savePrice(guess);
+            });
+            no.addEventListener('click', (e) => { e.stopPropagation(); if (paying) savePrice(0); });
+            toggle.appendChild(yes);
+            toggle.appendChild(no);
+            right.appendChild(toggle);
             right.appendChild(el('div', 'ws-pct ws-pct-' + level, score + '%'));
             top.appendChild(right);
             info.appendChild(top);

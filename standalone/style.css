@@ -302,6 +302,13 @@ body.ws-open .app-container { visibility: hidden; } /* the heavy board is not pa
 .ws-stat-low .ws-stat-num { color: #c9372c; }
 
 .ws-rows { display: flex; flex-direction: column; }
+.ws-pay-hidden { display: none !important; }
+.ws-paytoggle { display: inline-flex; background: #f0f0f0; border-radius: 14px; padding: 5px; gap: 4px; }
+.ws-pt-btn { border: none; background: transparent; font-size: 21px; font-weight: 700; color: #8e8e8e; padding: 10px 22px; border-radius: 9px; cursor: pointer; font-family: inherit; }
+.ws-pt-btn:hover { color: #171a20; }
+.ws-pt-yes.active { background: #1f9d55; color: #fff; }
+.ws-pt-no.active { background: #fff; color: #171a20; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+.ws-compact .ws-pt-btn { font-size: 14px; padding: 5px 12px; }
 .ws-toolbar { display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: center; margin-bottom: 24px; }
 .ws-seg { display: flex; align-items: center; gap: 6px; background: #f4f4f4; border-radius: 14px; padding: 6px; }
 .ws-seg-label { font-size: 14px; color: #5c5e62; font-weight: 600; padding: 0 10px; }
