@@ -3593,6 +3593,11 @@ newBoardTitle.onkeydown = (e) => { if (e.key === 'Enter') confirmAddBoardBtn.cli
 
 function render() {
     if (isGlobalDragging) return;
+    // While the White Screen is open the heavy board is hidden: skip redrawing it (keeps the White Screen fast)
+    if (document.body && document.body.classList.contains('ws-open')) {
+        window.__renderPendingWhileWhite = true;
+        return;
+    }
     const activeEl = document.activeElement;
     if (activeEl) {
         const tag = activeEl.tagName.toLowerCase();
@@ -13618,6 +13623,7 @@ window.openWhiteScreen = function() {
         document.body.appendChild(ws);
     }
     ws.classList.add('active');
+    document.body.classList.add('ws-open');
     window.loadClientReadiness(ws.querySelector('.ws-content'));
 };
 
@@ -13633,36 +13639,44 @@ window.loadClientReadiness = function(box) {
     };
     const paint = (data) => {
         box.innerHTML = '';
-        const head = el('div', 'ws-head');
-        head.appendChild(el('h2', 'ws-title', 'مين يستاهل يشترك'));
+        const list = (data && Array.isArray(data.clients)) ? data.clients : [];
+        const levelOf = (score) => score >= 75 ? 'high' : score >= 50 ? 'mid' : 'low';
+
+        const head = el('header', 'ws-head');
+        head.appendChild(el('h1', 'ws-title', 'مين يستاهل يشترك'));
         const updated = data && data.updated ? ` · آخر تحديث ${data.updated}` : '';
-        head.appendChild(el('p', 'ws-sub', 'النسبة تقديرية من شغلنا معهم: المتجر، الإعلانات، المحتوى، ورضاهم' + updated));
-        const legend = el('div', 'ws-legend');
-        [['high', 'يستاهل يشترك الحين (75 وفوق)'], ['mid', 'قريب (50 لـ 74)'], ['low', 'لسا بعيد (تحت 50)']].forEach(([k, t]) => {
-            const chip = el('span', 'ws-chip ws-chip-' + k);
-            chip.appendChild(el('i'));
-            chip.appendChild(document.createTextNode(t));
-            legend.appendChild(chip);
-        });
-        head.appendChild(legend);
+        head.appendChild(el('p', 'ws-sub', 'تقديري من شغلنا مع كل عميل: المتجر، الإعلانات، المحتوى، ورضاه' + updated));
         box.appendChild(head);
 
-        const list = (data && Array.isArray(data.clients)) ? data.clients : [];
+        // Three big numbers that sum up the page
+        const counts = { high: 0, mid: 0, low: 0 };
+        list.forEach(c => { counts[levelOf(Math.max(0, Math.min(100, Number(c.score) || 0)))]++; });
+        const stats = el('div', 'ws-stats');
+        [['high', 'يستاهل يشترك الحين', '75 وفوق'], ['mid', 'قريب', '50 لـ 74'], ['low', 'لسا بعيد', 'تحت 50']].forEach(([k, label, range]) => {
+            const st = el('div', 'ws-stat ws-stat-' + k);
+            st.appendChild(el('div', 'ws-stat-num', String(counts[k])));
+            st.appendChild(el('div', 'ws-stat-label', label));
+            st.appendChild(el('div', 'ws-stat-range', range));
+            stats.appendChild(st);
+        });
+        box.appendChild(stats);
+
         if (!list.length) {
-            box.appendChild(el('p', 'ws-empty', 'ما فيه بيانات للحين.'));
+            box.appendChild(el('p', 'ws-empty', data ? 'ما فيه بيانات للحين.' : 'لحظة…'));
             return;
         }
         const rows = el('div', 'ws-rows');
-        list.forEach(c => {
+        list.forEach((c, i) => {
             const score = Math.max(0, Math.min(100, Number(c.score) || 0));
-            const level = score >= 75 ? 'high' : score >= 50 ? 'mid' : 'low';
-            const row = el('div', 'ws-row');
+            const level = levelOf(score);
+            const row = el('section', 'ws-row');
 
             const logo = el('div', 'ws-logo');
             if (c.logo) {
                 const img = el('img');
                 img.src = c.logo;
                 img.alt = c.name || '';
+                img.decoding = 'async';
                 logo.appendChild(img);
             } else {
                 logo.classList.add('ws-logo-empty');
@@ -13671,40 +13685,47 @@ window.loadClientReadiness = function(box) {
             row.appendChild(logo);
 
             const info = el('div', 'ws-info');
-            const nameLine = el('div', 'ws-name', c.name || c.slug || '');
+            const nameLine = el('div', 'ws-name');
+            nameLine.appendChild(el('span', 'ws-rank', String(i + 1)));
+            nameLine.appendChild(el('span', 'ws-name-text', c.name || c.slug || ''));
             if (c.kind) nameLine.appendChild(el('span', 'ws-kind', c.kind));
             info.appendChild(nameLine);
             if (c.why) info.appendChild(el('div', 'ws-why', c.why));
             row.appendChild(info);
 
             const meter = el('div', 'ws-meter');
+            meter.appendChild(el('div', 'ws-pct ws-pct-' + level, score + '%'));
             const bar = el('div', 'ws-bar');
             const fill = el('div', 'ws-fill ws-fill-' + level);
             fill.style.width = score + '%';
             bar.appendChild(fill);
             meter.appendChild(bar);
-            meter.appendChild(el('div', 'ws-pct ws-pct-' + level, score + '%'));
             row.appendChild(meter);
 
             // Tap the client: open below why it is not 100%
             const detail = el('div', 'ws-detail');
             const parts = Array.isArray(c.breakdown) ? c.breakdown : [];
             detail.appendChild(el('div', 'ws-detail-title', score >= 100 ? 'كامل 100%' : `ليش ${score}% مو 100%؟`));
+            const tiles = el('div', 'ws-tiles');
             parts.forEach(p => {
                 const got = Number(p.got) || 0, max = Number(p.max) || 0;
-                const line = el('div', 'ws-part' + (got >= max ? ' ws-part-full' : ''));
-                const top = el('div', 'ws-part-top');
-                top.appendChild(el('span', 'ws-part-label', p.label || ''));
-                top.appendChild(el('span', 'ws-part-score', got >= max ? `${got} من ${max} ✓` : `${got} من ${max}`));
-                line.appendChild(top);
-                const pb = el('div', 'ws-part-bar');
-                const pf = el('div', 'ws-part-fill');
+                const full = got >= max;
+                const tile = el('div', 'ws-tile' + (full ? ' ws-tile-full' : ''));
+                tile.appendChild(el('div', 'ws-tile-label', p.label || ''));
+                const val = el('div', 'ws-tile-value');
+                val.appendChild(document.createTextNode(String(got)));
+                val.appendChild(el('span', 'ws-tile-max', ` / ${max}`));
+                tile.appendChild(val);
+                const pb = el('div', 'ws-tile-bar');
+                const pf = el('div', 'ws-tile-fill');
                 pf.style.width = (max ? Math.round(got / max * 100) : 0) + '%';
                 pb.appendChild(pf);
-                line.appendChild(pb);
-                (Array.isArray(p.gaps) ? p.gaps : []).forEach(g => line.appendChild(el('div', 'ws-gap', g)));
-                detail.appendChild(line);
+                tile.appendChild(pb);
+                if (full) tile.appendChild(el('div', 'ws-gap ws-gap-ok', 'كامل'));
+                (Array.isArray(p.gaps) ? p.gaps : []).forEach(g => tile.appendChild(el('div', 'ws-gap', g)));
+                tiles.appendChild(tile);
             });
+            detail.appendChild(tiles);
             if (!parts.length) detail.appendChild(el('div', 'ws-gap', 'ما فيه تفاصيل للحين.'));
             row.appendChild(detail);
             row.addEventListener('click', () => row.classList.toggle('open'));
@@ -13724,6 +13745,12 @@ window.loadClientReadiness = function(box) {
 window.closeWhiteScreen = function() {
     const ws = document.getElementById('white-screen-overlay');
     if (ws) ws.classList.remove('active');
+    document.body.classList.remove('ws-open');
+    // The board was not redrawn while the White Screen was open; catch up once now
+    if (window.__renderPendingWhileWhite) {
+        window.__renderPendingWhileWhite = false;
+        if (typeof render === 'function') render();
+    }
 };
 
 document.addEventListener('keydown', (e) => {
