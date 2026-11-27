@@ -3595,6 +3595,12 @@ function render() {
         }
     });
 
+    // Task cards already on screen should not replay their fade-in on a re-render (that was the flash).
+    const shownTaskIds = new Set();
+    appContainer.querySelectorAll('.trello-task-card:not(.collapsed), .trello-task2-card:not(.collapsed)').forEach(el => {
+        if (el.dataset.cardId) shownTaskIds.add(el.dataset.cardId);
+    });
+
     appContainer.innerHTML = '';
     const activeBoard = boards.find(b => b.id === activeBoardId);
     if (!activeBoard) return;
@@ -3605,6 +3611,11 @@ function render() {
         appContainer.classList.remove('social-scheduler-view');
         appContainer.classList.add('managing-view');
         renderKanbanApp(activeBoard);
+        if (shownTaskIds.size) {
+            appContainer.querySelectorAll('.trello-task-card, .trello-task2-card').forEach(el => {
+                if (shownTaskIds.has(el.dataset.cardId)) el.style.animation = 'none';
+            });
+        }
         
         // Force hardware-accelerated CSS paint to commit initial cached DOM positions
         appContainer.offsetHeight;
@@ -12462,9 +12473,10 @@ setInterval(() => {
 
 document.addEventListener('visibilitychange', () => {
     if (!document.hidden) {
+        // No full render here: it rebuilt the whole board on every return and made it flash.
+        // The syncs below (and the Firebase listener) re-render only when the data really changed.
         if (typeof syncTrello === 'function') syncTrello();
         if (typeof syncPipedrive === 'function') syncPipedrive();
-        render();
     }
 });
 
