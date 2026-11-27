@@ -278,9 +278,8 @@ body {
 body.ws-open .app-container { visibility: hidden; } /* the heavy board is not painted under the White Screen */
 .ws-content {
     direction: rtl;
-    max-width: 1240px;
     margin: 0 auto;
-    padding: 96px 48px 120px;
+    padding: 96px 64px 120px; /* full screen width, only a small margin on the sides */
     color: #171a20;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, sans-serif;
 }
@@ -300,9 +299,9 @@ body.ws-open .app-container { visibility: hidden; } /* the heavy board is not pa
 .ws-rows { display: flex; flex-direction: column; }
 .ws-row {
     display: grid;
-    grid-template-columns: 96px 1fr 360px;
+    grid-template-columns: 96px minmax(0, 1fr) minmax(360px, 42%);
     align-items: center;
-    gap: 32px;
+    gap: 40px;
     padding: 28px 20px;
     border-bottom: 1px solid #e8e8e8;
     cursor: pointer;
