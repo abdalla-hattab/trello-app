@@ -1551,7 +1551,7 @@ window.openCreatePostModal = function(postId = null) {
                                     const placeholderId = 'frameIoPlaceholder-' + Date.now() + '-' + index;
                                     let isGoogleDrive = mi.url.includes('drive.google.com');
                                     let labelText = isGoogleDrive ? 'Google Drive' : 'Frame.io';
-                                    
+                                    let visualContent = '';
                                     if (isGoogleDrive) {
                                         visualContent = `<iframe src="${mi.url}" style="width: 100%; height: 100%; border: none; pointer-events: none; z-index:1;"></iframe>`;
                                     } else {
@@ -9587,9 +9587,6 @@ function renderKanbanApp(activeBoard) {
                 delay: 50,
                 delayOnTouchOnly: true,
                 scroll: true,
-                scrollSensitivity: 85, // Begin scrolling 85px away from edge 
-                scrollSpeed: 20,       // Scroll twice as fast consistently
-                bubbleScroll: true,
                 scrollSensitivity: 80,
                 scrollSpeed: 20,
                 bubbleScroll: true,
