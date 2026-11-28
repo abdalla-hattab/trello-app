@@ -13712,9 +13712,7 @@ window.loadClientReadiness = function(box) {
         const levelOf = (score) => score >= 75 ? 'high' : score >= 50 ? 'mid' : 'low';
 
         const head = el('header', 'ws-head');
-        head.appendChild(el('h1', 'ws-title', 'مين يستاهل يشترك'));
-        const updated = data && data.updated ? ` · آخر تحديث ${data.updated}` : '';
-        head.appendChild(el('p', 'ws-sub', 'تقديري من شغلنا مع كل عميل: المتجر، الإعلانات، المحتوى، ورضاه' + updated));
+        head.appendChild(el('h1', 'ws-title', 'نكبّر دخل الشركة'));
         box.appendChild(head);
 
         // What we expect to collect at the end of the month
@@ -13741,78 +13739,84 @@ window.loadClientReadiness = function(box) {
             num.appendChild(document.createTextNode(fmt(realSum)));
             num.appendChild(el('span', 'ws-money-cur', ' ريال'));
             money.appendChild(num);
-            money.appendChild(el('div', 'ws-money-label', `المشتركين الفعليين: ${subs.length} عميل (اتفاقك أو العقد)`));
-            const orig = window.__readinessOriginal || {};
-            const potential = realSum + list.filter(c => !isSubscriber(c))
-                .reduce((sum, c) => sum + ((orig[c.slug] && orig[c.slug].source === 'default' && orig[c.slug].amount > 0) ? orig[c.slug].amount : 0), 0);
-            const extra = potential - realSum;
-            money.appendChild(el('div', 'ws-money-sub', extra > 0
-                ? `ولو اشترك اللي إعلاناتهم جابت طلبات بالسعر المبدئي: ${fmt(potential)} ريال (+${fmt(extra)})`
-                : 'كل المبالغ هنا من اتفاقك أو العقد'));
+            money.appendChild(el('div', 'ws-money-label', `${subs.length} يدفعون من ${list.length} عميل`));
+            // The monthly income goal (Firebase company_goal), set by the supervisor with one tap
+            const goal = Number(window.__wsGoal) || 0;
+            const goalBox = el('div', 'ws-goal');
+            const showGoalForm = () => {
+                goalBox.innerHTML = '';
+                const form = el('div', 'ws-goal-form');
+                const input = el('input');
+                input.type = 'number';
+                input.min = '0';
+                input.step = '1000';
+                input.placeholder = 'المبلغ بالشهر';
+                if (goal) input.value = String(goal);
+                const save = el('button', 'ws-goal-save', 'حفظ');
+                const cancel = el('button', 'ws-goal-cancel', 'إلغاء');
+                [input, save, cancel].forEach(n => n.addEventListener('click', e => e.stopPropagation()));
+                const doSave = () => {
+                    const v = Math.max(0, Math.round(Number(input.value)));
+                    if (!v) { input.focus(); return; }
+                    save.disabled = true;
+                    fdb.ref('company_goal').set({ monthly_sar: v, updated_at: Date.now() })
+                        .then(() => { window.__wsGoal = v; paint(data, prices); })
+                        .catch(err => { console.warn('goal save failed', err); save.disabled = false; alert('ما انحفظ، جرّب مرة ثانية'); });
+                };
+                save.addEventListener('click', doSave);
+                cancel.addEventListener('click', () => paint(data, prices));
+                input.addEventListener('keydown', e => { if (e.key === 'Enter') doSave(); if (e.key === 'Escape') { e.stopPropagation(); paint(data, prices); } });
+                form.appendChild(el('span', 'ws-goal-ask', '🎯 هدفك كم بالشهر؟'));
+                form.appendChild(input);
+                form.appendChild(el('span', 'ws-goal-cur', 'ريال'));
+                form.appendChild(save);
+                form.appendChild(cancel);
+                goalBox.appendChild(form);
+                setTimeout(() => input.focus(), 0);
+            };
+            if (goal > 0) {
+                const left = Math.max(0, goal - realSum);
+                const txt = el('div', 'ws-goal-text', left > 0
+                    ? `🎯 هدفك ${fmt(goal)} ريال · باقي ${fmt(left)}`
+                    : `🎯 وصلت هدفك ${fmt(goal)} ريال 🎉`);
+                const edit = el('button', 'ws-goal-edit', '✎');
+                edit.title = 'غيّر الهدف';
+                edit.addEventListener('click', (e) => { e.stopPropagation(); showGoalForm(); });
+                txt.appendChild(edit);
+                goalBox.appendChild(txt);
+                const gb = el('div', 'ws-goal-bar');
+                const gf = el('div', 'ws-goal-fill');
+                gf.style.width = Math.min(100, Math.round(realSum / goal * 100)) + '%';
+                gb.appendChild(gf);
+                goalBox.appendChild(gb);
+            } else {
+                const setBtn = el('button', 'ws-goal-set', '🎯 حط هدف الدخل بالشهر');
+                setBtn.addEventListener('click', (e) => { e.stopPropagation(); showGoalForm(); });
+                goalBox.appendChild(setBtn);
+            }
+            money.appendChild(goalBox);
             box.appendChild(money);
         }
-
-        // Three big numbers that sum up the page
-        const counts = { high: 0, mid: 0, low: 0 };
-        list.forEach(c => { counts[levelOf(Math.max(0, Math.min(100, Number(c.score) || 0)))]++; });
-        const stats = el('div', 'ws-stats');
-        const allTile = el('div', 'ws-stat ws-stat-all');
-        allTile.appendChild(el('div', 'ws-stat-num', String(list.length)));
-        allTile.appendChild(el('div', 'ws-stat-label', 'كل العملاء'));
-        allTile.appendChild(el('div', 'ws-stat-range', lostList.length ? `وفيه ${lostList.length} خسرناهم` : 'بدون اللي خسرناهم'));
-        stats.appendChild(allTile);
-        [['high', 'يستاهل يشترك الحين', '75 وفوق'], ['mid', 'قريب', '50 لـ 74'], ['low', 'لسا بعيد', 'تحت 50']].forEach(([k, label, range]) => {
-            const st = el('div', 'ws-stat ws-stat-' + k);
-            st.appendChild(el('div', 'ws-stat-num', String(counts[k])));
-            st.appendChild(el('div', 'ws-stat-label', label));
-            st.appendChild(el('div', 'ws-stat-range', range));
-            stats.appendChild(st);
-        });
-        box.appendChild(stats);
 
         if (!list.length) {
             box.appendChild(el('p', 'ws-empty', data ? 'ما فيه بيانات للحين.' : 'لحظة…'));
             return;
         }
-        const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
-        const sortMode = window.__wsSort || store('ws_sort') || 'subs';
-        const viewMode = window.__wsView || store('ws_view') || 'big';
-        const bar = el('div', 'ws-toolbar');
-        const seg = (label, options, current, onPick) => {
-            const g = el('div', 'ws-seg');
-            g.appendChild(el('span', 'ws-seg-label', label));
-            options.forEach(([key, text]) => {
-                const b = el('button', 'ws-seg-btn' + (key === current ? ' active' : ''), text);
-                b.addEventListener('click', (e) => { e.stopPropagation(); onPick(key); });
-                g.appendChild(b);
-            });
-            return g;
-        };
-        bar.appendChild(seg('الترتيب', [['subs', 'المشتركين أول، بعدين المحتملين'], ['score', 'بالنسبة']], sortMode,
-            (k) => { window.__wsSort = k; store('ws_sort', k); paint(data, prices); }));
-        bar.appendChild(seg('العرض', [['big', 'كبير'], ['compact', 'مختصر']], viewMode,
-            (k) => { window.__wsView = k; store('ws_view', k); paint(data, prices); }));
-        box.appendChild(bar);
-
         const byScore = (a, b) => (Number(b.score) || 0) - (Number(a.score) || 0);
-        let groups;
-        if (sortMode === 'subs') {
-            const subs = list.filter(isSubscriber).sort(byScore);
-            const others = list.filter(c => !isSubscriber(c)).sort(byScore);
-            const subSum = subs.reduce((sum, c) => sum + c.pay.amount, 0);
-            groups = [
-                { title: `المشتركين (${subs.length}) · ${fmt(subSum)} ريال بالشهر`, items: subs },
-                { title: `المحتملين (${others.length}) · نمشي فيهم بالترتيب ونوصلهم 100%`, items: others },
-            ];
-        } else {
-            groups = [{ title: '', items: list.slice().sort(byScore) }];
-        }
-        if (lostList.length) groups.push({ title: `خسرناهم (${lostList.length}) · ما ينحسبون من العملاء`, items: lostList.slice().sort(byScore), lost: true });
+        const TOP = 5;
+        const subsList = list.filter(isSubscriber).sort(byScore);
+        const others = list.filter(c => !isSubscriber(c)).sort(byScore);
+        const showAll = !!window.__wsShowAll;
+        const groups = [
+            { title: `① اللي يدفعون (${subsList.length}) · نخليهم مبسوطين ونوصلهم 100%`, items: subsList, paying: true },
+            { title: '② الأقرب يصيرون يدفعون', items: showAll ? others : others.slice(0, TOP), more: Math.max(0, others.length - TOP) },
+        ];
+        if (lostList.length && window.__wsShowLost) groups.push({ title: `خسرناهم (${lostList.length}) · ما ينحسبون من العملاء`, items: lostList.slice().sort(byScore), lost: true });
 
-        const rows = el('div', 'ws-rows' + (viewMode === 'compact' ? ' ws-compact' : ''));
-        let rank = 0;
+        const rows = el('div', 'ws-rows ws-compact');
         groups.forEach(group => {
         if (group.title) rows.appendChild(el('div', 'ws-group-title', group.title));
+        let rank = 0;
         group.items.forEach((c) => {
             const i = rank++;
             const score = Math.max(0, Math.min(100, Number(c.score) || 0));
@@ -13837,12 +13841,11 @@ window.loadClientReadiness = function(box) {
             const info = el('div', 'ws-info');
             const top = el('div', 'ws-top');
             const nameLine = el('div', 'ws-name');
-            nameLine.appendChild(el('span', 'ws-rank', String(i + 1)));
+            if (!group.paying) nameLine.appendChild(el('span', 'ws-rank', String(i + 1)));
             nameLine.appendChild(el('span', 'ws-name-text', c.name || c.slug || ''));
-            if (c.kind) nameLine.appendChild(el('span', 'ws-kind', c.kind));
             const verdict = (window.__wsVerdict || {})[c.slug];
             const VERDICT_PILL = { yes: '✅ يستاهل يشترك', soon: '⏳ قريب', no: '❌ مو الحين' };
-            if (verdict && VERDICT_PILL[verdict.verdict]) nameLine.appendChild(el('span', 'ws-vpill ws-vpill-' + verdict.verdict, VERDICT_PILL[verdict.verdict]));
+            if (!group.paying && verdict && VERDICT_PILL[verdict.verdict]) nameLine.appendChild(el('span', 'ws-vpill ws-vpill-' + verdict.verdict, VERDICT_PILL[verdict.verdict]));
             top.appendChild(nameLine);
             const right = el('div', 'ws-top-side');
             const pay = c.pay || { amount: 0, source: 'none' };
@@ -13958,11 +13961,14 @@ window.loadClientReadiness = function(box) {
             toggle.appendChild(yes);
             toggle.appendChild(no);
             toggle.appendChild(gone);
-            right.appendChild(toggle);
             right.appendChild(el('div', 'ws-pct ws-pct-' + level, score + '%'));
             top.appendChild(right);
             info.appendChild(top);
-            if (c.why) info.appendChild(el('div', 'ws-why', c.why));
+            // One line only: the next step from my verdict
+            if (verdict && verdict.next) {
+                info.classList.add('has-next');
+                info.appendChild(el('div', 'ws-next', 'الجاي: ' + verdict.next));
+            }
             const bar = el('div', 'ws-bar');
             const fill = el('div', 'ws-fill ws-fill-' + level);
             fill.style.width = score + '%';
@@ -13979,6 +13985,10 @@ window.loadClientReadiness = function(box) {
                     : (c.pay.note || 'لسا ما يدفع');
                 detail.appendChild(el('div', 'ws-pay-note', payLine));
             }
+            const payRow = el('div', 'ws-detail-paytoggle');
+            payRow.appendChild(el('span', 'ws-detail-paylabel', 'يدفع ولا لا؟'));
+            payRow.appendChild(toggle);
+            detail.appendChild(payRow);
             // My verdict on this client: subscribe or not, why, and the next step to 100%
             const vbx = el('div', 'ws-verdict' + (verdict ? ' ws-verdict-' + verdict.verdict : ' ws-verdict-none'));
             vbx.appendChild(el('div', 'ws-verdict-title', '⚖️ حكم مدير العمليات'));
@@ -14080,14 +14090,25 @@ window.loadClientReadiness = function(box) {
 
             rows.appendChild(row);
         });
+        if (group.more) {
+            const more = el('button', 'ws-more', showAll ? 'اخفِ الباقين' : `عرض الباقين (${group.more})`);
+            more.addEventListener('click', (e) => { e.stopPropagation(); window.__wsShowAll = !showAll; paint(data, prices); });
+            rows.appendChild(more);
+        }
         });
+        if (lostList.length) {
+            const lb = el('button', 'ws-more ws-more-lost', window.__wsShowLost ? 'اخفِ اللي خسرناهم' : `خسرناهم (${lostList.length})`);
+            lb.addEventListener('click', (e) => { e.stopPropagation(); window.__wsShowLost = !window.__wsShowLost; paint(data, prices); });
+            rows.appendChild(lb);
+        }
         box.appendChild(rows);
         if (overlay) overlay.scrollTop = keepScroll;
     };
     if (!box.dataset.loaded) paint(null);
     if (typeof fdb === 'undefined' || !fdb) return;
-    Promise.all([fdb.ref('client_readiness').once('value'), fdb.ref('client_prices').once('value'), fdb.ref('client_voice_meta').once('value'), fdb.ref('client_verdict').once('value')]).then(([snap, pricesSnap, voiceSnap, verdictSnap]) => {
+    Promise.all([fdb.ref('client_readiness').once('value'), fdb.ref('client_prices').once('value'), fdb.ref('client_voice_meta').once('value'), fdb.ref('client_verdict').once('value'), fdb.ref('company_goal').once('value')]).then(([snap, pricesSnap, voiceSnap, verdictSnap, goalSnap]) => {
         box.dataset.loaded = '1';
+        window.__wsGoal = (goalSnap.val() || {}).monthly_sar || 0;
         window.__wsVoice = voiceSnap.val() || {};
         window.__wsVerdict = verdictSnap.val() || {};
         const data = snap.val();
