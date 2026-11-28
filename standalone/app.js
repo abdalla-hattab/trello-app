@@ -13840,6 +13840,9 @@ window.loadClientReadiness = function(box) {
             nameLine.appendChild(el('span', 'ws-rank', String(i + 1)));
             nameLine.appendChild(el('span', 'ws-name-text', c.name || c.slug || ''));
             if (c.kind) nameLine.appendChild(el('span', 'ws-kind', c.kind));
+            const verdict = (window.__wsVerdict || {})[c.slug];
+            const VERDICT_PILL = { yes: '✅ يستاهل يشترك', soon: '⏳ قريب', no: '❌ مو الحين' };
+            if (verdict && VERDICT_PILL[verdict.verdict]) nameLine.appendChild(el('span', 'ws-vpill ws-vpill-' + verdict.verdict, VERDICT_PILL[verdict.verdict]));
             top.appendChild(nameLine);
             const right = el('div', 'ws-top-side');
             const pay = c.pay || { amount: 0, source: 'none' };
@@ -13976,6 +13979,30 @@ window.loadClientReadiness = function(box) {
                     : (c.pay.note || 'لسا ما يدفع');
                 detail.appendChild(el('div', 'ws-pay-note', payLine));
             }
+            // My verdict on this client: subscribe or not, why, and the next step to 100%
+            const vbx = el('div', 'ws-verdict' + (verdict ? ' ws-verdict-' + verdict.verdict : ' ws-verdict-none'));
+            vbx.appendChild(el('div', 'ws-verdict-title', '⚖️ حكم مدير العمليات'));
+            if (verdict) {
+                const VERDICT_BIG = { yes: 'يستاهل يشترك ✅', soon: 'قريب، لسا مو الحين ⏳', no: 'مو الحين ❌' };
+                vbx.appendChild(el('div', 'ws-verdict-tag', VERDICT_BIG[verdict.verdict] || ''));
+                const line = (label, text) => {
+                    if (!text) return;
+                    const r = el('div', 'ws-verdict-line');
+                    r.appendChild(el('b', '', label + ' '));
+                    r.appendChild(document.createTextNode(text));
+                    vbx.appendChild(r);
+                };
+                line('ليش:', verdict.why);
+                line('الجاي عشان يوصل 100%:', verdict.next);
+                line('مين يسويها:', verdict.who);
+                if (verdict.updated_at) {
+                    const vd = new Date(verdict.updated_at);
+                    vbx.appendChild(el('div', 'ws-verdict-when', `آخر تحديث ${vd.getDate()}-${vd.getMonth() + 1}-${vd.getFullYear()}`));
+                }
+            } else {
+                vbx.appendChild(el('div', 'ws-verdict-line ws-verdict-empty', 'لسا ما حكمت عليه. سجّل عنه من زر 🎙 فوق، وقل لي في محادثة مدير العمليات: شوف.'));
+            }
+            detail.appendChild(vbx);
             const noteIds = Object.keys(notes).sort((a, b) => (notes[b].at || 0) - (notes[a].at || 0));
             if (noteIds.length) {
                 const vbox = el('div', 'ws-voice');
@@ -14059,9 +14086,10 @@ window.loadClientReadiness = function(box) {
     };
     if (!box.dataset.loaded) paint(null);
     if (typeof fdb === 'undefined' || !fdb) return;
-    Promise.all([fdb.ref('client_readiness').once('value'), fdb.ref('client_prices').once('value'), fdb.ref('client_voice_meta').once('value')]).then(([snap, pricesSnap, voiceSnap]) => {
+    Promise.all([fdb.ref('client_readiness').once('value'), fdb.ref('client_prices').once('value'), fdb.ref('client_voice_meta').once('value'), fdb.ref('client_verdict').once('value')]).then(([snap, pricesSnap, voiceSnap, verdictSnap]) => {
         box.dataset.loaded = '1';
         window.__wsVoice = voiceSnap.val() || {};
+        window.__wsVerdict = verdictSnap.val() || {};
         const data = snap.val();
         window.__readinessOriginal = {};
         ((data && data.clients) || []).forEach(c => { if (c && c.slug) window.__readinessOriginal[c.slug] = JSON.parse(JSON.stringify(c.pay || {})); });

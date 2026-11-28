@@ -334,6 +334,24 @@ body.ws-open .app-container { visibility: hidden; } /* the heavy board is not pa
 .ws-voice-text.pending { color: #8e8e8e; font-size: 16px; }
 .ws-voice-play { margin-top: 8px; border: none; background: #f0f0f0; border-radius: 10px; padding: 8px 16px; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
 .ws-voice audio { margin-top: 8px; width: 100%; max-width: 520px; }
+.ws-vpill { font-size: 14px; font-weight: 700; padding: 4px 12px; border-radius: 999px; margin-inline-start: 8px; white-space: nowrap; }
+.ws-vpill-yes { background: #e3f4ea; color: #1f845a; }
+.ws-vpill-soon { background: #fdf1dc; color: #9a5b00; }
+.ws-vpill-no { background: #fbe4e2; color: #b02d23; }
+.ws-compact .ws-vpill { font-size: 12px; padding: 2px 9px; }
+.ws-verdict { border: 3px solid #171a20; border-radius: 18px; padding: 20px 24px; margin: 4px 0 22px; background: #fff; }
+.ws-verdict-yes { border-color: #1f9d55; }
+.ws-verdict-soon { border-color: #d48806; }
+.ws-verdict-no { border-color: #c9372c; }
+.ws-verdict-none { border-style: dashed; border-color: #b8b8b8; }
+.ws-verdict-title { font-size: 16px; font-weight: 700; color: #5c5e62; margin-bottom: 10px; }
+.ws-verdict-tag { font-size: 30px; font-weight: 800; margin-bottom: 12px; }
+.ws-verdict-yes .ws-verdict-tag { color: #1f845a; }
+.ws-verdict-soon .ws-verdict-tag { color: #9a5b00; }
+.ws-verdict-no .ws-verdict-tag { color: #b02d23; }
+.ws-verdict-line { font-size: 19px; line-height: 1.8; color: #171a20; }
+.ws-verdict-empty { color: #8e8e8e; font-size: 17px; }
+.ws-verdict-when { font-size: 13px; color: #8e8e8e; margin-top: 8px; }
 .ws-pay-hidden { display: none !important; }
 .ws-paytoggle { display: inline-flex; background: #f0f0f0; border-radius: 14px; padding: 5px; gap: 4px; }
 .ws-pt-btn { border: none; background: transparent; font-size: 21px; font-weight: 700; color: #8e8e8e; padding: 10px 22px; border-radius: 9px; cursor: pointer; font-family: inherit; }
