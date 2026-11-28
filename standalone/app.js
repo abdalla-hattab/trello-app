@@ -13979,14 +13979,27 @@ window.loadClientReadiness = function(box) {
             const noteIds = Object.keys(notes).sort((a, b) => (notes[b].at || 0) - (notes[a].at || 0));
             if (noteIds.length) {
                 const vbox = el('div', 'ws-voice');
-                vbox.appendChild(el('div', 'ws-voice-title', `تسجيلاتك عن ${c.name || 'العميل'} (${noteIds.length})`));
+                vbox.appendChild(el('div', 'ws-voice-title', `كلامك عن ${c.name || 'العميل'} وردي عليه (${noteIds.length})`));
                 noteIds.forEach(id => {
                     const n = notes[id];
                     const item = el('div', 'ws-voice-item');
                     const d = new Date(n.at || 0);
                     const when = `${d.getDate()}-${d.getMonth() + 1}-${d.getFullYear()} · ${voiceFmt(n.seconds || 0)}`;
-                    item.appendChild(el('div', 'ws-voice-when', when));
-                    item.appendChild(el('div', 'ws-voice-text' + (n.text ? '' : ' pending'), n.text || 'لسا ما انكتب. بيتكتب وينحفظ في ملف العميل أول ما أشتغل في محادثة مدير العمليات.'));
+                    // Your words (the recording written out), then my reply under it
+                    const said = el('div', 'ws-voice-said');
+                    said.appendChild(el('div', 'ws-voice-who', `🎙 أنت قلت · ${when}`));
+                    said.appendChild(el('div', 'ws-voice-text' + (n.text ? '' : ' pending'), n.text || 'لسا ما انكتب. أكتبه أول ما تفتح محادثة مدير العمليات.'));
+                    item.appendChild(said);
+                    if (n.reply) {
+                        const rd = n.reply_at ? new Date(n.reply_at) : null;
+                        const rwhen = rd ? ` · ${rd.getDate()}-${rd.getMonth() + 1}-${rd.getFullYear()}` : '';
+                        const rep = el('div', 'ws-voice-reply');
+                        rep.appendChild(el('div', 'ws-voice-who', `💬 رد مدير العمليات${rwhen}`));
+                        rep.appendChild(el('div', 'ws-voice-reply-text', n.reply));
+                        item.appendChild(rep);
+                    } else if (n.text) {
+                        item.appendChild(el('div', 'ws-voice-noreply', '💬 لسا ما رديت. أرد هنا أول ما تفتح محادثة مدير العمليات.'));
+                    }
                     if (!n.text) {
                         const play = el('button', 'ws-voice-play', '▶ اسمعه');
                         play.addEventListener('click', (e) => {
