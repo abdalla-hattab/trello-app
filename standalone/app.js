@@ -13740,6 +13740,12 @@ window.loadClientReadiness = function(box) {
             num.appendChild(el('span', 'ws-money-cur', ' ريال'));
             money.appendChild(num);
             money.appendChild(el('div', 'ws-money-label', `${subs.length} يدفعون من ${list.length} عميل`));
+            // Money on its way (Firebase company_expected): «عليه» = owed now, «ممكن» = may pay. Only «عليه» fills the bar.
+            const exp = window.__wsExpected || {};
+            const openExp = Object.keys(exp).filter(k => exp[k] && (exp[k].status || 'open') === 'open')
+                .sort((a, b) => (exp[b].sure ? 1 : 0) - (exp[a].sure ? 1 : 0) || (Number(exp[b].amount) || 0) - (Number(exp[a].amount) || 0));
+            const sureSum = openExp.filter(k => exp[k].sure).reduce((s, k) => s + (Number(exp[k].amount) || 0), 0);
+            const maybeSum = openExp.filter(k => !exp[k].sure).reduce((s, k) => s + (Number(exp[k].amount) || 0), 0);
             // The monthly income goal (Firebase company_goal), set by the supervisor with one tap
             const goal = Number(window.__wsGoal) || 0;
             const goalBox = el('div', 'ws-goal');
@@ -13786,8 +13792,12 @@ window.loadClientReadiness = function(box) {
                 goalBox.appendChild(txt);
                 const gb = el('div', 'ws-goal-bar');
                 const gf = el('div', 'ws-goal-fill');
-                gf.style.width = Math.min(100, Math.round(realSum / goal * 100)) + '%';
+                const darkPct = Math.min(100, Math.round(realSum / goal * 100));
+                gf.style.width = darkPct + '%';
                 gb.appendChild(gf);
+                const gf2 = el('div', 'ws-goal-fill2');
+                gf2.style.width = Math.max(0, Math.min(100 - darkPct, Math.round(sureSum / goal * 100))) + '%';
+                gb.appendChild(gf2);
                 goalBox.appendChild(gb);
             } else {
                 const setBtn = el('button', 'ws-goal-set', '🎯 حط هدف الدخل بالشهر');
@@ -13795,6 +13805,69 @@ window.loadClientReadiness = function(box) {
                 goalBox.appendChild(setBtn);
             }
             money.appendChild(goalBox);
+            const ex = el('div', 'ws-exp');
+            const showExp = !!window.__wsShowExp;
+            const exHead = el('button', 'ws-exp-head');
+            exHead.appendChild(el('span', '', '💰 فلوس جاية: '));
+            exHead.appendChild(el('span', 'ws-exp-sure', `${fmt(sureSum)} عليهم`));
+            exHead.appendChild(el('span', '', ' · '));
+            exHead.appendChild(el('span', 'ws-exp-maybe', `${fmt(maybeSum)} ممكن`));
+            exHead.appendChild(el('span', 'ws-exp-arrow', showExp ? ' ▴' : ' ▾'));
+            exHead.addEventListener('click', (e) => { e.stopPropagation(); window.__wsShowExp = !showExp; paint(data, prices); });
+            ex.appendChild(exHead);
+            if (showExp) {
+                const list = el('div', 'ws-exp-list');
+                const saveExp = (key, patch) => fdb.ref('company_expected/' + key).update(patch)
+                    .then(() => { window.__wsExpected = Object.assign({}, window.__wsExpected, { [key]: Object.assign({}, (window.__wsExpected || {})[key], patch) }); paint(data, prices); })
+                    .catch(err => { console.warn('expected save failed', err); alert('ما انحفظ، جرّب مرة ثانية'); });
+                openExp.forEach(k => {
+                    const it = exp[k];
+                    const r = el('div', 'ws-exp-row');
+                    const nm = el('div', 'ws-exp-name', it.name || '');
+                    if (it.note) nm.appendChild(el('span', 'ws-exp-note', ' · ' + it.note));
+                    r.appendChild(nm);
+                    r.appendChild(el('div', 'ws-exp-amt', `${fmt(it.amount)} ريال${it.monthly ? ' بالشهر' : ''}`));
+                    const tag = el('button', 'ws-exp-tag ' + (it.sure ? 'sure' : 'maybe'), it.sure ? 'عليه' : 'ممكن');
+                    tag.title = 'اضغط وغيّر بين عليه وممكن';
+                    tag.addEventListener('click', (e) => { e.stopPropagation(); saveExp(k, { sure: !it.sure }); });
+                    r.appendChild(tag);
+                    const paidBtn = el('button', 'ws-exp-paid', '✓ دفع');
+                    paidBtn.addEventListener('click', (e) => { e.stopPropagation(); saveExp(k, { status: 'paid', paid_at: Date.now() }); });
+                    r.appendChild(paidBtn);
+                    const drop = el('button', 'ws-exp-drop', '✕');
+                    drop.title = 'شيله من القائمة';
+                    drop.addEventListener('click', (e) => { e.stopPropagation(); if (confirm(`أشيل «${it.name}» من الفلوس الجاية؟`)) saveExp(k, { status: 'dropped', dropped_at: Date.now() }); });
+                    r.appendChild(drop);
+                    list.appendChild(r);
+                });
+                if (!openExp.length) list.appendChild(el('div', 'ws-exp-empty', 'ما فيه فلوس جاية مسجلة'));
+                // Add one: who, how much, owed or maybe, monthly or once
+                const add = el('div', 'ws-exp-add');
+                const nIn = el('input', 'ws-exp-in-name'); nIn.placeholder = 'مين';
+                const aIn = el('input', 'ws-exp-in-amt'); aIn.type = 'number'; aIn.min = '0'; aIn.step = '100'; aIn.placeholder = 'كم';
+                const sSel = el('select');
+                [['1', 'عليه'], ['0', 'ممكن']].forEach(([v, t]) => { const o = el('option', '', t); o.value = v; sSel.appendChild(o); });
+                const mLab = el('label', 'ws-exp-monthly');
+                const mIn = el('input'); mIn.type = 'checkbox';
+                mLab.appendChild(mIn); mLab.appendChild(document.createTextNode(' كل شهر'));
+                const addBtn = el('button', 'ws-exp-addbtn', 'أضف');
+                [nIn, aIn, sSel, mLab, addBtn].forEach(n => n.addEventListener('click', e => e.stopPropagation()));
+                addBtn.addEventListener('click', () => {
+                    const amount = Math.round(Number(aIn.value));
+                    if (!nIn.value.trim()) { nIn.focus(); return; }
+                    if (!amount) { aIn.focus(); return; }
+                    const ref = fdb.ref('company_expected').push();
+                    const rec = { name: nIn.value.trim(), amount, sure: sSel.value === '1', monthly: mIn.checked, status: 'open', created_at: Date.now() };
+                    addBtn.disabled = true;
+                    ref.set(rec)
+                        .then(() => { window.__wsExpected = Object.assign({}, window.__wsExpected, { [ref.key]: rec }); paint(data, prices); })
+                        .catch(err => { console.warn('expected add failed', err); addBtn.disabled = false; alert('ما انحفظ، جرّب مرة ثانية'); });
+                });
+                [nIn, aIn, sSel, mLab, addBtn].forEach(n => add.appendChild(n));
+                list.appendChild(add);
+                ex.appendChild(list);
+            }
+            money.appendChild(ex);
             box.appendChild(money);
         }
 
@@ -14106,8 +14179,9 @@ window.loadClientReadiness = function(box) {
     };
     if (!box.dataset.loaded) paint(null);
     if (typeof fdb === 'undefined' || !fdb) return;
-    Promise.all([fdb.ref('client_readiness').once('value'), fdb.ref('client_prices').once('value'), fdb.ref('client_voice_meta').once('value'), fdb.ref('client_verdict').once('value'), fdb.ref('company_goal').once('value')]).then(([snap, pricesSnap, voiceSnap, verdictSnap, goalSnap]) => {
+    Promise.all([fdb.ref('client_readiness').once('value'), fdb.ref('client_prices').once('value'), fdb.ref('client_voice_meta').once('value'), fdb.ref('client_verdict').once('value'), fdb.ref('company_goal').once('value'), fdb.ref('company_expected').once('value')]).then(([snap, pricesSnap, voiceSnap, verdictSnap, goalSnap, expSnap]) => {
         box.dataset.loaded = '1';
+        window.__wsExpected = expSnap.val() || {};
         window.__wsGoal = (goalSnap.val() || {}).monthly_sar || 0;
         window.__wsVoice = voiceSnap.val() || {};
         window.__wsVerdict = verdictSnap.val() || {};

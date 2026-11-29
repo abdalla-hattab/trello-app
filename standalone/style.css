@@ -2558,3 +2558,29 @@ input[type=number] {
 .ws-more-lost { margin-top: 28px; color: #5c5e62; }
 .ws-detail-paytoggle { display: flex; align-items: center; gap: 12px; margin: 6px 0 16px; flex-wrap: wrap; }
 .ws-detail-paylabel { font-size: 16px; font-weight: 600; }
+
+/* الفلوس الجاية: الجزء الفاتح في شريط الهدف + القائمة */
+.ws-goal-bar { display: flex; }
+.ws-goal-fill2 { height: 100%; background: #a8e6c4; }
+.ws-exp { margin: 18px auto 0; max-width: 680px; }
+.ws-exp-head { background: transparent; border: 1px solid #4a4e57; color: #fff; border-radius: 999px; padding: 9px 22px; font-size: 17px; font-weight: 600; cursor: pointer; }
+.ws-exp-sure { color: #a8e6c4; }
+.ws-exp-maybe { color: #c9cbd1; }
+.ws-exp-list { margin-top: 14px; text-align: right; background: #22262e; border-radius: 14px; padding: 6px 16px; }
+.ws-exp-row { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px solid #343842; flex-wrap: wrap; }
+.ws-exp-name { flex: 1; font-size: 17px; font-weight: 600; min-width: 170px; }
+.ws-exp-note { font-weight: 400; color: #a8abb3; font-size: 14px; }
+.ws-exp-amt { font-size: 17px; font-weight: 700; white-space: nowrap; }
+.ws-exp-tag { border: 0; border-radius: 999px; padding: 4px 13px; font-size: 14px; font-weight: 700; cursor: pointer; }
+.ws-exp-tag.sure { background: #a8e6c4; color: #10422a; }
+.ws-exp-tag.maybe { background: #3a3d44; color: #c9cbd1; }
+.ws-exp-paid { background: #3fb57a; color: #fff; border: 0; border-radius: 8px; padding: 6px 13px; font-size: 14px; font-weight: 700; cursor: pointer; }
+.ws-exp-drop { background: transparent; color: #a8abb3; border: 1px solid #4a4e57; border-radius: 8px; padding: 5px 10px; font-size: 13px; cursor: pointer; }
+.ws-exp-empty { color: #a8abb3; padding: 12px 0; }
+.ws-exp-add { display: flex; gap: 8px; padding: 12px 0 8px; flex-wrap: wrap; align-items: center; }
+.ws-exp-add input, .ws-exp-add select { font-size: 15px; padding: 8px 10px; border-radius: 8px; border: 0; }
+.ws-exp-in-name { flex: 1; min-width: 140px; }
+.ws-exp-in-amt { width: 110px; }
+.ws-exp-add input[type=checkbox] { padding: 0; width: auto; }
+.ws-exp-monthly { font-size: 14px; color: #c9cbd1; white-space: nowrap; }
+.ws-exp-addbtn { background: #fff; color: #171a20; border: 0; border-radius: 8px; padding: 8px 18px; font-size: 15px; font-weight: 700; cursor: pointer; }
