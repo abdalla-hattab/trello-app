@@ -13794,7 +13794,7 @@ window.loadClientReadiness = function(box) {
                 const gf = el('div', 'ws-goal-fill');
                 const darkPct = Math.min(100, Math.round(realSum / goal * 100));
                 const lightPct = Math.max(0, Math.min(100 - darkPct, Math.round(sureSum / goal * 100)));
-                const prevBar = window.__wsBarPrev || { dark: 0, light: 0 };
+                const prevBar = window.__wsBarPrev || { dark: darkPct, light: lightPct };
                 gf.style.width = prevBar.dark + '%';
                 gb.appendChild(gf);
                 const gf2 = el('div', 'ws-goal-fill2');
