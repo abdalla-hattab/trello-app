@@ -13829,7 +13829,7 @@ window.loadClientReadiness = function(box) {
             if (undo && exp[undo.key] && (exp[undo.key].status || 'open') !== 'open') {
                 const ub = el('div', 'ws-undo' + (window.__wsUndoNew ? ' pop' : ''));
                 window.__wsUndoNew = false;
-                ub.appendChild(el('span', 'ws-undo-text', undo.action === 'paid' ? `حطيت «${undo.name}» دفع ${fmt(undo.amount)} ريال` : `شلت «${undo.name}» من القائمة`));
+                ub.appendChild(el('span', 'ws-undo-text', undo.action === 'paid' ? `حطيت «${undo.name}» دفع${Number(undo.amount) > 0 ? ' ' + fmt(undo.amount) + ' ريال' : ''}` : `شلت «${undo.name}» من القائمة`));
                 const ubtn = el('button', 'ws-undo-btn', '↩ تراجع');
                 ubtn.addEventListener('click', (e) => {
                     e.stopPropagation();
@@ -13865,7 +13865,37 @@ window.loadClientReadiness = function(box) {
                     const nm = el('div', 'ws-exp-name', it.name || '');
                     if (it.note) nm.appendChild(el('span', 'ws-exp-note', ' · ' + it.note));
                     r.appendChild(nm);
-                    r.appendChild(el('div', 'ws-exp-amt', `${fmt(it.amount)} ريال${it.monthly ? ' بالشهر' : ''}`));
+                    // Amount: tap to type or change it (some names go in before the price is known)
+                    const hasAmt = Number(it.amount) > 0;
+                    const amtEl = el('div', 'ws-exp-amt' + (hasAmt ? '' : ' empty'), hasAmt ? `${fmt(it.amount)} ريال${it.monthly ? ' بالشهر' : ''}` : 'حط المبلغ');
+                    amtEl.appendChild(el('span', 'ws-exp-amt-pen', ' ✎'));
+                    amtEl.title = 'اضغط وحط المبلغ';
+                    amtEl.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        if (amtEl.querySelector('input')) return;
+                        amtEl.innerHTML = '';
+                        amtEl.classList.add('editing');
+                        const inp = el('input', 'ws-exp-amt-in');
+                        inp.type = 'number'; inp.min = '0'; inp.step = '100';
+                        inp.placeholder = 'المبلغ';
+                        if (hasAmt) inp.value = String(it.amount);
+                        const ok = el('button', 'ws-exp-amt-ok', 'حفظ');
+                        const no = el('button', 'ws-exp-amt-no', '✕');
+                        [inp, ok, no].forEach(n => n.addEventListener('click', ev => ev.stopPropagation()));
+                        const doSave = () => {
+                            const v = Math.max(0, Math.round(Number(inp.value) || 0));
+                            ok.disabled = true;
+                            saveExp(k, { amount: v });
+                        };
+                        ok.addEventListener('click', doSave);
+                        no.addEventListener('click', () => paint(data, prices));
+                        inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') doSave(); if (ev.key === 'Escape') { ev.stopPropagation(); paint(data, prices); } });
+                        amtEl.appendChild(inp);
+                        amtEl.appendChild(ok);
+                        amtEl.appendChild(no);
+                        setTimeout(() => inp.focus(), 0);
+                    });
+                    r.appendChild(amtEl);
                     const tag = el('button', 'ws-exp-tag ' + (it.sure ? 'sure' : 'maybe'), it.sure ? 'عليه' : 'ممكن');
                     tag.title = 'اضغط وغيّر بين عليه وممكن';
                     tag.addEventListener('click', (e) => { e.stopPropagation(); saveExp(k, { sure: !it.sure }); });
@@ -13895,7 +13925,7 @@ window.loadClientReadiness = function(box) {
                 }
                 const add = el('div', 'ws-exp-add' + (window.__wsAddAnim ? ' ws-exp-add-anim' : ''));
                 const nIn = el('input', 'ws-exp-in-name'); nIn.placeholder = 'مين';
-                const aIn = el('input', 'ws-exp-in-amt'); aIn.type = 'number'; aIn.min = '0'; aIn.step = '100'; aIn.placeholder = 'كم';
+                const aIn = el('input', 'ws-exp-in-amt'); aIn.type = 'number'; aIn.min = '0'; aIn.step = '100'; aIn.placeholder = 'كم (لو تعرف)';
                 const sSel = el('select');
                 [['1', 'عليه'], ['0', 'ممكن']].forEach(([v, t]) => { const o = el('option', '', t); o.value = v; sSel.appendChild(o); });
                 const mLab = el('label', 'ws-exp-monthly');
@@ -13907,9 +13937,8 @@ window.loadClientReadiness = function(box) {
                 closeAdd.addEventListener('click', (e) => { e.stopPropagation(); add.classList.add('ws-exp-add-out'); setTimeout(() => { window.__wsAddOpen = false; paint(data, prices); }, 220); });
                 [nIn, aIn, sSel, mLab, addBtn].forEach(n => n.addEventListener('click', e => e.stopPropagation()));
                 addBtn.addEventListener('click', () => {
-                    const amount = Math.round(Number(aIn.value));
+                    const amount = Math.max(0, Math.round(Number(aIn.value) || 0));
                     if (!nIn.value.trim()) { nIn.focus(); return; }
-                    if (!amount) { aIn.focus(); return; }
                     const ref = fdb.ref('company_expected').push();
                     const rec = { name: nIn.value.trim(), amount, sure: sSel.value === '1', monthly: mIn.checked, status: 'open', created_at: Date.now() };
                     addBtn.disabled = true;

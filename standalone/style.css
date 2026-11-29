@@ -2614,3 +2614,12 @@ input[type=number] {
 .ws-exp-addclose { background: transparent; color: #a8abb3; border: 0; font-size: 16px; cursor: pointer; padding: 4px 8px; }
 .ws-exp-addclose:hover { color: #fff; }
 @media (prefers-reduced-motion: reduce) { .ws-exp-add-anim { animation: none; } }
+
+/* المبلغ في الفلوس الجاية: ضغطة تحطه أو تغيّره */
+.ws-exp-amt { cursor: pointer; display: flex; align-items: center; gap: 6px; }
+.ws-exp-amt.empty { color: #a8abb3; font-weight: 600; border: 1px dashed #5c5e62; border-radius: 8px; padding: 3px 10px; }
+.ws-exp-amt-pen { font-size: 13px; opacity: .55; }
+.ws-exp-amt.editing { cursor: default; border: 0; padding: 0; }
+.ws-exp-amt-in { width: 110px; font-size: 15px; padding: 6px 8px; border-radius: 8px; border: 0; }
+.ws-exp-amt-ok { background: #3fb57a; color: #fff; border: 0; border-radius: 8px; padding: 6px 12px; font-size: 14px; font-weight: 700; cursor: pointer; }
+.ws-exp-amt-no { background: transparent; color: #a8abb3; border: 0; font-size: 15px; cursor: pointer; padding: 4px 6px; }
