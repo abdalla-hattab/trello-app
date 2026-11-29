@@ -13887,8 +13887,13 @@ window.loadClientReadiness = function(box) {
                     list.appendChild(r);
                 });
                 if (!openExp.length) list.appendChild(el('div', 'ws-exp-empty', 'ما فيه فلوس جاية مسجلة'));
-                // Add one: who, how much, owed or maybe, monthly or once
-                const add = el('div', 'ws-exp-add');
+                // Add one: a single «＋ أضف» button that opens the boxes smoothly (who, how much, owed or maybe, monthly or once)
+                if (!window.__wsAddOpen) {
+                    const openAdd = el('button', 'ws-exp-addopen', '＋ أضف');
+                    openAdd.addEventListener('click', (e) => { e.stopPropagation(); window.__wsAddOpen = true; window.__wsAddAnim = true; paint(data, prices); });
+                    list.appendChild(openAdd);
+                }
+                const add = el('div', 'ws-exp-add' + (window.__wsAddAnim ? ' ws-exp-add-anim' : ''));
                 const nIn = el('input', 'ws-exp-in-name'); nIn.placeholder = 'مين';
                 const aIn = el('input', 'ws-exp-in-amt'); aIn.type = 'number'; aIn.min = '0'; aIn.step = '100'; aIn.placeholder = 'كم';
                 const sSel = el('select');
@@ -13897,6 +13902,9 @@ window.loadClientReadiness = function(box) {
                 const mIn = el('input'); mIn.type = 'checkbox';
                 mLab.appendChild(mIn); mLab.appendChild(document.createTextNode(' كل شهر'));
                 const addBtn = el('button', 'ws-exp-addbtn', 'أضف');
+                const closeAdd = el('button', 'ws-exp-addclose', '✕');
+                closeAdd.title = 'سكّر';
+                closeAdd.addEventListener('click', (e) => { e.stopPropagation(); add.classList.add('ws-exp-add-out'); setTimeout(() => { window.__wsAddOpen = false; paint(data, prices); }, 220); });
                 [nIn, aIn, sSel, mLab, addBtn].forEach(n => n.addEventListener('click', e => e.stopPropagation()));
                 addBtn.addEventListener('click', () => {
                     const amount = Math.round(Number(aIn.value));
@@ -13906,11 +13914,15 @@ window.loadClientReadiness = function(box) {
                     const rec = { name: nIn.value.trim(), amount, sure: sSel.value === '1', monthly: mIn.checked, status: 'open', created_at: Date.now() };
                     addBtn.disabled = true;
                     ref.set(rec)
-                        .then(() => { window.__wsExpected = Object.assign({}, window.__wsExpected, { [ref.key]: rec }); window.__wsArrive = ref.key; paint(data, prices); })
+                        .then(() => { window.__wsExpected = Object.assign({}, window.__wsExpected, { [ref.key]: rec }); window.__wsArrive = ref.key; window.__wsAddOpen = false; paint(data, prices); })
                         .catch(err => { console.warn('expected add failed', err); addBtn.disabled = false; alert('ما انحفظ، جرّب مرة ثانية'); });
                 });
-                [nIn, aIn, sSel, mLab, addBtn].forEach(n => add.appendChild(n));
-                list.appendChild(add);
+                [nIn, aIn, sSel, mLab, addBtn, closeAdd].forEach(n => add.appendChild(n));
+                if (window.__wsAddOpen) {
+                    list.appendChild(add);
+                    if (window.__wsAddAnim) setTimeout(() => nIn.focus(), 60);
+                }
+                window.__wsAddAnim = false;
                 ex.appendChild(list);
             }
             money.appendChild(ex);
