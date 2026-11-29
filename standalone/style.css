@@ -2584,3 +2584,9 @@ input[type=number] {
 .ws-exp-add input[type=checkbox] { padding: 0; width: auto; }
 .ws-exp-monthly { font-size: 14px; color: #c9cbd1; white-space: nowrap; }
 .ws-exp-addbtn { background: #fff; color: #171a20; border: 0; border-radius: 8px; padding: 8px 18px; font-size: 15px; font-weight: 700; cursor: pointer; }
+
+/* تراجع عن «✓ دفع» و«✕»: يقعد لين يسكّره بـ ✕ */
+.ws-undo { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 12px auto 0; max-width: 680px; background: #2c3038; border: 1px solid #4a4e57; border-radius: 12px; padding: 8px 14px; }
+.ws-undo-text { font-size: 15px; color: #fff; }
+.ws-undo-btn { background: #fff; color: #171a20; border: 0; border-radius: 8px; padding: 6px 14px; font-size: 15px; font-weight: 700; cursor: pointer; }
+.ws-undo-x { background: transparent; color: #a8abb3; border: 0; font-size: 17px; cursor: pointer; padding: 4px 8px; }

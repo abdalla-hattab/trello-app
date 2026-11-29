@@ -13815,6 +13815,38 @@ window.loadClientReadiness = function(box) {
             exHead.appendChild(el('span', 'ws-exp-arrow', showExp ? ' ▴' : ' ▾'));
             exHead.addEventListener('click', (e) => { e.stopPropagation(); window.__wsShowExp = !showExp; paint(data, prices); });
             ex.appendChild(exHead);
+            // Undo the last «✓ دفع» or «✕»: stays until he closes it with ✕ (kept a day in this browser)
+            const readUndo = () => {
+                if (window.__wsUndo !== undefined) return window.__wsUndo;
+                try { const u = JSON.parse(localStorage.getItem('ws_undo') || 'null'); return (u && Date.now() - u.at < 86400000) ? u : null; } catch (e) { return null; }
+            };
+            const writeUndo = (u) => { window.__wsUndo = u; try { if (u) localStorage.setItem('ws_undo', JSON.stringify(u)); else localStorage.removeItem('ws_undo'); } catch (e) { /* no storage: keep it for this visit only */ } };
+            const undo = readUndo();
+            if (undo && exp[undo.key] && (exp[undo.key].status || 'open') !== 'open') {
+                const ub = el('div', 'ws-undo');
+                ub.appendChild(el('span', 'ws-undo-text', undo.action === 'paid' ? `حطيت «${undo.name}» دفع ${fmt(undo.amount)} ريال` : `شلت «${undo.name}» من القائمة`));
+                const ubtn = el('button', 'ws-undo-btn', '↩ تراجع');
+                ubtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    ubtn.disabled = true;
+                    fdb.ref('company_expected/' + undo.key).update({ status: 'open', paid_at: null, dropped_at: null })
+                        .then(() => {
+                            const cur = Object.assign({}, (window.__wsExpected || {})[undo.key], { status: 'open' });
+                            delete cur.paid_at;
+                            delete cur.dropped_at;
+                            window.__wsExpected = Object.assign({}, window.__wsExpected, { [undo.key]: cur });
+                            writeUndo(null);
+                            paint(data, prices);
+                        })
+                        .catch(err => { console.warn('undo failed', err); ubtn.disabled = false; alert('ما رجع، جرّب مرة ثانية'); });
+                });
+                const ux = el('button', 'ws-undo-x', '✕');
+                ux.title = 'سكّر';
+                ux.addEventListener('click', (e) => { e.stopPropagation(); writeUndo(null); paint(data, prices); });
+                ub.appendChild(ubtn);
+                ub.appendChild(ux);
+                ex.appendChild(ub);
+            }
             if (showExp) {
                 const list = el('div', 'ws-exp-list');
                 const saveExp = (key, patch) => fdb.ref('company_expected/' + key).update(patch)
@@ -13832,11 +13864,15 @@ window.loadClientReadiness = function(box) {
                     tag.addEventListener('click', (e) => { e.stopPropagation(); saveExp(k, { sure: !it.sure }); });
                     r.appendChild(tag);
                     const paidBtn = el('button', 'ws-exp-paid', '✓ دفع');
-                    paidBtn.addEventListener('click', (e) => { e.stopPropagation(); saveExp(k, { status: 'paid', paid_at: Date.now() }); });
+                    paidBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        writeUndo({ key: k, name: it.name || '', amount: it.amount, action: 'paid', at: Date.now() });
+                        saveExp(k, { status: 'paid', paid_at: Date.now() });
+                    });
                     r.appendChild(paidBtn);
                     const drop = el('button', 'ws-exp-drop', '✕');
                     drop.title = 'شيله من القائمة';
-                    drop.addEventListener('click', (e) => { e.stopPropagation(); if (confirm(`أشيل «${it.name}» من الفلوس الجاية؟`)) saveExp(k, { status: 'dropped', dropped_at: Date.now() }); });
+                    drop.addEventListener('click', (e) => { e.stopPropagation(); if (confirm(`أشيل «${it.name}» من الفلوس الجاية؟`)) { writeUndo({ key: k, name: it.name || '', amount: it.amount, action: 'dropped', at: Date.now() }); saveExp(k, { status: 'dropped', dropped_at: Date.now() }); } });
                     r.appendChild(drop);
                     list.appendChild(r);
                 });
