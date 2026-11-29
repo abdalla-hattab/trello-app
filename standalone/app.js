@@ -13793,11 +13793,15 @@ window.loadClientReadiness = function(box) {
                 const gb = el('div', 'ws-goal-bar');
                 const gf = el('div', 'ws-goal-fill');
                 const darkPct = Math.min(100, Math.round(realSum / goal * 100));
-                gf.style.width = darkPct + '%';
+                const lightPct = Math.max(0, Math.min(100 - darkPct, Math.round(sureSum / goal * 100)));
+                const prevBar = window.__wsBarPrev || { dark: 0, light: 0 };
+                gf.style.width = prevBar.dark + '%';
                 gb.appendChild(gf);
                 const gf2 = el('div', 'ws-goal-fill2');
-                gf2.style.width = Math.max(0, Math.min(100 - darkPct, Math.round(sureSum / goal * 100))) + '%';
+                gf2.style.width = prevBar.light + '%';
                 gb.appendChild(gf2);
+                window.__wsBarPrev = { dark: darkPct, light: lightPct };
+                requestAnimationFrame(() => requestAnimationFrame(() => { gf.style.width = darkPct + '%'; gf2.style.width = lightPct + '%'; }));
                 goalBox.appendChild(gb);
             } else {
                 const setBtn = el('button', 'ws-goal-set', '🎯 حط هدف الدخل بالشهر');
@@ -13813,17 +13817,18 @@ window.loadClientReadiness = function(box) {
             exHead.appendChild(el('span', '', ' · '));
             exHead.appendChild(el('span', 'ws-exp-maybe', `${fmt(maybeSum)} ممكن`));
             exHead.appendChild(el('span', 'ws-exp-arrow', showExp ? ' ▴' : ' ▾'));
-            exHead.addEventListener('click', (e) => { e.stopPropagation(); window.__wsShowExp = !showExp; paint(data, prices); });
+            exHead.addEventListener('click', (e) => { e.stopPropagation(); window.__wsShowExp = !showExp; window.__wsExpAnim = !showExp; paint(data, prices); });
             ex.appendChild(exHead);
             // Undo the last «✓ دفع» or «✕»: stays until he closes it with ✕ (kept a day in this browser)
             const readUndo = () => {
                 if (window.__wsUndo !== undefined) return window.__wsUndo;
                 try { const u = JSON.parse(localStorage.getItem('ws_undo') || 'null'); return (u && Date.now() - u.at < 86400000) ? u : null; } catch (e) { return null; }
             };
-            const writeUndo = (u) => { window.__wsUndo = u; try { if (u) localStorage.setItem('ws_undo', JSON.stringify(u)); else localStorage.removeItem('ws_undo'); } catch (e) { /* no storage: keep it for this visit only */ } };
+            const writeUndo = (u) => { window.__wsUndo = u; window.__wsUndoNew = !!u; try { if (u) localStorage.setItem('ws_undo', JSON.stringify(u)); else localStorage.removeItem('ws_undo'); } catch (e) { /* no storage: keep it for this visit only */ } };
             const undo = readUndo();
             if (undo && exp[undo.key] && (exp[undo.key].status || 'open') !== 'open') {
-                const ub = el('div', 'ws-undo');
+                const ub = el('div', 'ws-undo' + (window.__wsUndoNew ? ' pop' : ''));
+                window.__wsUndoNew = false;
                 ub.appendChild(el('span', 'ws-undo-text', undo.action === 'paid' ? `حطيت «${undo.name}» دفع ${fmt(undo.amount)} ريال` : `شلت «${undo.name}» من القائمة`));
                 const ubtn = el('button', 'ws-undo-btn', '↩ تراجع');
                 ubtn.addEventListener('click', (e) => {
@@ -13835,26 +13840,28 @@ window.loadClientReadiness = function(box) {
                             delete cur.paid_at;
                             delete cur.dropped_at;
                             window.__wsExpected = Object.assign({}, window.__wsExpected, { [undo.key]: cur });
-                            writeUndo(null);
-                            paint(data, prices);
+                            window.__wsArrive = undo.key;
+                            ub.classList.add('out');
+                            setTimeout(() => { writeUndo(null); paint(data, prices); }, 230);
                         })
                         .catch(err => { console.warn('undo failed', err); ubtn.disabled = false; alert('ما رجع، جرّب مرة ثانية'); });
                 });
                 const ux = el('button', 'ws-undo-x', '✕');
                 ux.title = 'سكّر';
-                ux.addEventListener('click', (e) => { e.stopPropagation(); writeUndo(null); paint(data, prices); });
+                ux.addEventListener('click', (e) => { e.stopPropagation(); ub.classList.add('out'); setTimeout(() => { writeUndo(null); paint(data, prices); }, 230); });
                 ub.appendChild(ubtn);
                 ub.appendChild(ux);
                 ex.appendChild(ub);
             }
             if (showExp) {
-                const list = el('div', 'ws-exp-list');
+                const list = el('div', 'ws-exp-list' + (window.__wsExpAnim ? ' ws-exp-list-anim' : ''));
+                window.__wsExpAnim = false;
                 const saveExp = (key, patch) => fdb.ref('company_expected/' + key).update(patch)
                     .then(() => { window.__wsExpected = Object.assign({}, window.__wsExpected, { [key]: Object.assign({}, (window.__wsExpected || {})[key], patch) }); paint(data, prices); })
-                    .catch(err => { console.warn('expected save failed', err); alert('ما انحفظ، جرّب مرة ثانية'); });
+                    .catch(err => { console.warn('expected save failed', err); alert('ما انحفظ، جرّب مرة ثانية'); paint(data, prices); });
                 openExp.forEach(k => {
                     const it = exp[k];
-                    const r = el('div', 'ws-exp-row');
+                    const r = el('div', 'ws-exp-row' + (window.__wsArrive === k ? ' arriving' : ''));
                     const nm = el('div', 'ws-exp-name', it.name || '');
                     if (it.note) nm.appendChild(el('span', 'ws-exp-note', ' · ' + it.note));
                     r.appendChild(nm);
@@ -13866,13 +13873,16 @@ window.loadClientReadiness = function(box) {
                     const paidBtn = el('button', 'ws-exp-paid', '✓ دفع');
                     paidBtn.addEventListener('click', (e) => {
                         e.stopPropagation();
-                        writeUndo({ key: k, name: it.name || '', amount: it.amount, action: 'paid', at: Date.now() });
-                        saveExp(k, { status: 'paid', paid_at: Date.now() });
+                        r.classList.add('leaving');
+                        setTimeout(() => {
+                            writeUndo({ key: k, name: it.name || '', amount: it.amount, action: 'paid', at: Date.now() });
+                            saveExp(k, { status: 'paid', paid_at: Date.now() });
+                        }, 320);
                     });
                     r.appendChild(paidBtn);
                     const drop = el('button', 'ws-exp-drop', '✕');
                     drop.title = 'شيله من القائمة';
-                    drop.addEventListener('click', (e) => { e.stopPropagation(); if (confirm(`أشيل «${it.name}» من الفلوس الجاية؟`)) { writeUndo({ key: k, name: it.name || '', amount: it.amount, action: 'dropped', at: Date.now() }); saveExp(k, { status: 'dropped', dropped_at: Date.now() }); } });
+                    drop.addEventListener('click', (e) => { e.stopPropagation(); if (confirm(`أشيل «${it.name}» من الفلوس الجاية؟`)) { r.classList.add('leaving'); setTimeout(() => { writeUndo({ key: k, name: it.name || '', amount: it.amount, action: 'dropped', at: Date.now() }); saveExp(k, { status: 'dropped', dropped_at: Date.now() }); }, 320); } });
                     r.appendChild(drop);
                     list.appendChild(r);
                 });
@@ -13896,7 +13906,7 @@ window.loadClientReadiness = function(box) {
                     const rec = { name: nIn.value.trim(), amount, sure: sSel.value === '1', monthly: mIn.checked, status: 'open', created_at: Date.now() };
                     addBtn.disabled = true;
                     ref.set(rec)
-                        .then(() => { window.__wsExpected = Object.assign({}, window.__wsExpected, { [ref.key]: rec }); paint(data, prices); })
+                        .then(() => { window.__wsExpected = Object.assign({}, window.__wsExpected, { [ref.key]: rec }); window.__wsArrive = ref.key; paint(data, prices); })
                         .catch(err => { console.warn('expected add failed', err); addBtn.disabled = false; alert('ما انحفظ، جرّب مرة ثانية'); });
                 });
                 [nIn, aIn, sSel, mLab, addBtn].forEach(n => add.appendChild(n));
@@ -13904,6 +13914,7 @@ window.loadClientReadiness = function(box) {
                 ex.appendChild(list);
             }
             money.appendChild(ex);
+            window.__wsArrive = null;
             box.appendChild(money);
         }
 

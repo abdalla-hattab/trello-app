@@ -2590,3 +2590,55 @@ input[type=number] {
 .ws-undo-text { font-size: 15px; color: #fff; }
 .ws-undo-btn { background: #fff; color: #171a20; border: 0; border-radius: 8px; padding: 6px 14px; font-size: 15px; font-weight: 700; cursor: pointer; }
 .ws-undo-x { background: transparent; color: #a8abb3; border: 0; font-size: 17px; cursor: pointer; padding: 4px 8px; }
+
+/* شكل 2050 لبطاقة الدخل: زجاج، ضوء خفيف، وحركة ناعمة */
+@property --ws-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.ws-goal-bar { background: rgba(255,255,255,0.08); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06); height: 12px; }
+.ws-goal-fill, .ws-goal-fill2 { position: relative; overflow: hidden; transition: width .9s cubic-bezier(.22,1,.36,1); }
+.ws-goal-fill { background: linear-gradient(90deg, #22c37f, #4ade9a); box-shadow: 0 0 18px rgba(74,222,154,.45); }
+.ws-goal-fill2 { background: linear-gradient(90deg, #a7f3d0, #d1fae5); opacity: .8; }
+.ws-goal-fill::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 0%, rgba(255,255,255,.4) 50%, transparent 100%); transform: translateX(-100%); animation: ws-shine 3.4s ease-in-out infinite; }
+@keyframes ws-shine { 0% { transform: translateX(-100%); } 60%, 100% { transform: translateX(100%); } }
+
+.ws-exp-head { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); transition: transform .25s cubic-bezier(.22,1,.36,1), background .25s, box-shadow .25s; }
+.ws-exp-head:hover { background: rgba(255,255,255,0.1); transform: translateY(-1px); box-shadow: 0 10px 30px rgba(74,222,154,.18); }
+.ws-exp-sure { color: #86efac; text-shadow: 0 0 12px rgba(134,239,172,.45); }
+
+.ws-exp-list { background: linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.025)); border: 1px solid rgba(255,255,255,0.1); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-radius: 18px; box-shadow: 0 24px 60px rgba(0,0,0,.35); }
+.ws-exp-list-anim { animation: ws-drop .45s cubic-bezier(.22,1,.36,1); transform-origin: top center; }
+@keyframes ws-drop { from { opacity: 0; transform: translateY(-10px) scale(.98); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+.ws-exp-row { border-bottom-color: rgba(255,255,255,0.07); max-height: 140px; transition: opacity .32s ease, transform .32s cubic-bezier(.22,1,.36,1), max-height .32s ease, padding .32s ease; }
+.ws-exp-row.leaving { opacity: 0; transform: translateX(-28px) scale(.97); max-height: 0; padding-top: 0; padding-bottom: 0; overflow: hidden; }
+.ws-exp-row.arriving { animation: ws-arrive .6s cubic-bezier(.22,1,.36,1); }
+@keyframes ws-arrive { from { opacity: 0; transform: translateY(-10px); background: rgba(74,222,154,.2); } to { opacity: 1; transform: none; background: transparent; } }
+.ws-exp-tag { transition: transform .2s, box-shadow .2s; }
+.ws-exp-tag.sure { box-shadow: 0 0 14px rgba(167,243,208,.35); }
+.ws-exp-tag:hover { transform: scale(1.06); }
+.ws-exp-paid { background: linear-gradient(135deg, #34d399, #16a34a); border-radius: 999px; box-shadow: 0 4px 14px rgba(52,211,153,.35); transition: transform .2s cubic-bezier(.22,1,.36,1), box-shadow .2s; }
+.ws-exp-paid:hover { transform: translateY(-1px) scale(1.04); box-shadow: 0 8px 22px rgba(52,211,153,.5); }
+.ws-exp-paid:active, .ws-undo-btn:active, .ws-exp-addbtn:active { transform: scale(.95); }
+.ws-exp-drop { border-radius: 999px; border-color: rgba(255,255,255,.14); transition: color .2s, background .2s, border-color .2s, transform .2s; }
+.ws-exp-drop:hover { color: #fff; background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.35); transform: rotate(90deg); }
+.ws-exp-add input, .ws-exp-add select { background: rgba(255,255,255,.07); color: #fff; border: 1px solid rgba(255,255,255,.14); border-radius: 10px; transition: border-color .2s, box-shadow .2s, background .2s; }
+.ws-exp-add input::placeholder { color: #8b8f98; }
+.ws-exp-add input:focus, .ws-exp-add select:focus { outline: none; border-color: #34d399; background: rgba(255,255,255,.1); box-shadow: 0 0 0 3px rgba(52,211,153,.22); }
+.ws-exp-add select option { color: #171a20; }
+.ws-exp-addbtn { border-radius: 999px; background: linear-gradient(135deg, #ffffff, #dcfce7); transition: transform .2s, box-shadow .2s; }
+.ws-exp-addbtn:hover { transform: translateY(-1px); box-shadow: 0 8px 22px rgba(255,255,255,.2); }
+
+.ws-undo { position: relative; background: rgba(23,26,32,.55); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 0; border-radius: 999px; padding: 7px 8px 7px 18px; box-shadow: 0 12px 40px rgba(0,0,0,.4), inset 0 0 0 1px rgba(255,255,255,.06); }
+.ws-undo::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; background: conic-gradient(from var(--ws-a), #34d399, #60a5fa, #a78bfa, #f472b6, #34d399); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: ws-spin 5s linear infinite; pointer-events: none; }
+@keyframes ws-spin { to { --ws-a: 360deg; } }
+.ws-undo.pop { animation: ws-pop .55s cubic-bezier(.22,1,.36,1); }
+@keyframes ws-pop { from { opacity: 0; transform: translateY(10px) scale(.95); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+.ws-undo.out { transition: opacity .23s ease, transform .23s ease, filter .23s ease; opacity: 0; transform: translateY(8px) scale(.96); filter: blur(4px); }
+.ws-undo-btn { border-radius: 999px; background: linear-gradient(135deg, #ffffff, #e0fdf0); box-shadow: 0 4px 16px rgba(255,255,255,.15); transition: transform .2s cubic-bezier(.22,1,.36,1), box-shadow .2s; }
+.ws-undo-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(52,211,153,.35); }
+.ws-undo-x { width: 32px; height: 32px; padding: 0; border-radius: 999px; transition: background .2s, color .2s, transform .25s cubic-bezier(.22,1,.36,1); }
+.ws-undo-x:hover { background: rgba(255,255,255,.1); color: #fff; transform: rotate(90deg); }
+
+@media (prefers-reduced-motion: reduce) {
+    .ws-goal-fill::after, .ws-undo::before { animation: none; }
+    .ws-goal-fill, .ws-goal-fill2, .ws-exp-row { transition: none; }
+    .ws-undo.pop, .ws-exp-list-anim, .ws-exp-row.arriving { animation: none; }
+}
