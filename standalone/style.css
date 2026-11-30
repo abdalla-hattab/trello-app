@@ -165,7 +165,7 @@ body {
     flex-direction: column;
     box-shadow: 0 4px 12px rgba(0,0,0,0.1);
     z-index: 10;
-    transition: left 0.35s cubic-bezier(0.4, 0, 0.2, 1), top 0.35s cubic-bezier(0.4, 0, 0.2, 1), transform 0.35s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s, opacity 0.35s, visibility 0.35s, z-index 0.1s;
+    transition: left 0.35s cubic-bezier(0.4, 0, 0.2, 1), top 0.35s cubic-bezier(0.4, 0, 0.2, 1), transform 0.35s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s, opacity 0.35s, z-index 0.1s;
 }
 
 .pipedrive-box {
@@ -206,7 +206,6 @@ body {
 .kanban-list.hidden-list {
     transform: scale(0.2);
     opacity: 0;
-    visibility: hidden; /* invisible already; this lets Chrome skip drawing the 26 hidden lists */
     pointer-events: none;
     z-index: 1 !important;
 }
@@ -275,7 +274,8 @@ body {
 
 /* Client readiness list inside the White Screen: big, clean, one client per row */
 .white-screen-overlay { overflow-y: auto; }
-body.ws-open .app-container { visibility: hidden; } /* the heavy board is not painted under the White Screen */
+/* The board stays painted under the White Screen. Hiding it made Chrome redraw the whole board at once on close,
+   and with many tabs open the lower part stayed blank (2026-11-30). Its re-render is still skipped while open. */
 .ws-content {
     direction: rtl;
     margin: 0 auto;
