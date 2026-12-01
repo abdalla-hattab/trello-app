@@ -2569,7 +2569,19 @@ input[type=number] {
 .ws-exp-list { margin-top: 14px; text-align: right; background: #22262e; border-radius: 14px; padding: 6px 16px; }
 .ws-exp-row { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px solid #343842; flex-wrap: wrap; }
 .ws-exp-name { flex: 1; font-size: 17px; font-weight: 600; min-width: 170px; }
-.ws-exp-note { font-weight: 400; color: #a8abb3; font-size: 14px; }
+.ws-exp-title { font-size: 17px; font-weight: 600; }
+/* The note always sits on its own line under the title, never beside it (2026-12-01) */
+.ws-exp-note { display: block; margin-top: 3px; font-weight: 400; color: #a8abb3; font-size: 14px; line-height: 1.5; }
+/* One block per client; several payments of the same client sit under its name */
+.ws-exp-group { border-bottom: 1px solid #343842; }
+.ws-exp-group:last-of-type { border-bottom: 0; }
+.ws-exp-group .ws-exp-row { border-bottom: 0; }
+.ws-exp-gname { font-size: 17px; font-weight: 700; padding: 12px 0 2px; }
+.ws-exp-group.multi .ws-exp-row { padding: 8px 12px 8px 0; margin-right: 2px; border-right: 2px solid #3a3d44; }
+.ws-exp-group.multi .ws-exp-row:last-child { margin-bottom: 10px; }
+.ws-exp-group.multi .ws-exp-title { font-size: 15px; }
+/* The board rests (not drawn) under the White Screen while he is away from the tab */
+body.ws-open.ws-board-rest .app-container { visibility: hidden; }
 .ws-exp-amt { font-size: 17px; font-weight: 700; white-space: nowrap; }
 .ws-exp-tag { border: 0; border-radius: 999px; padding: 4px 13px; font-size: 14px; font-weight: 700; cursor: pointer; }
 .ws-exp-tag.sure { background: #a8e6c4; color: #10422a; }

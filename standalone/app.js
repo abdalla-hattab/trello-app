@@ -13859,11 +13859,36 @@ window.loadClientReadiness = function(box) {
                 const saveExp = (key, patch) => fdb.ref('company_expected/' + key).update(patch)
                     .then(() => { window.__wsExpected = Object.assign({}, window.__wsExpected, { [key]: Object.assign({}, (window.__wsExpected || {})[key], patch) }); paint(data, prices); })
                     .catch(err => { console.warn('expected save failed', err); alert('ما انحفظ، جرّب مرة ثانية'); paint(data, prices); });
+                // One client = one block (2026-12-01: «عميل واحد بلاقيه أكثر من مرة… بيعور لي دماغي»).
+                // Payments of the same client sit under its name; the note is always on its own line under the title.
+                const splitName = (n) => {
+                    const parts = String(n || '').trim().split(/\s+·\s+|:\s+/);
+                    return { base: (parts[0] || '').trim(), part: parts.slice(1).join(' · ').trim() };
+                };
+                const groupsMap = new Map();
                 openExp.forEach(k => {
+                    const g = splitName(exp[k].name).base.replace(/\s+/g, ' ');
+                    if (!groupsMap.has(g)) groupsMap.set(g, []);
+                    groupsMap.get(g).push(k);
+                });
+                groupsMap.forEach((keys, gname) => {
+                const multi = keys.length > 1;
+                if (multi) keys.sort((a, b) => (exp[b].sure ? 1 : 0) - (exp[a].sure ? 1 : 0) || (a < b ? -1 : a > b ? 1 : 0));
+                const grp = el('div', 'ws-exp-group' + (multi ? ' multi' : ''));
+                if (multi) grp.appendChild(el('div', 'ws-exp-gname', gname));
+                keys.forEach(k => {
                     const it = exp[k];
                     const r = el('div', 'ws-exp-row' + (window.__wsArrive === k ? ' arriving' : ''));
-                    const nm = el('div', 'ws-exp-name', it.name || '');
-                    if (it.note) nm.appendChild(el('span', 'ws-exp-note', ' · ' + it.note));
+                    let title = it.name || '';
+                    let noteText = it.note || '';
+                    if (multi) {
+                        title = splitName(it.name).part;
+                        if (!title && noteText) { title = noteText; noteText = ''; }
+                        if (!title) title = it.monthly ? 'كل شهر' : 'الدفعة';
+                    }
+                    const nm = el('div', 'ws-exp-name');
+                    nm.appendChild(el('div', 'ws-exp-title', title));
+                    if (noteText) nm.appendChild(el('div', 'ws-exp-note', noteText));
                     r.appendChild(nm);
                     // Amount: tap to type or change it (some names go in before the price is known)
                     const hasAmt = Number(it.amount) > 0;
@@ -13914,7 +13939,9 @@ window.loadClientReadiness = function(box) {
                     drop.title = 'شيله من القائمة';
                     drop.addEventListener('click', (e) => { e.stopPropagation(); if (confirm(`أشيل «${it.name}» من الفلوس الجاية؟`)) { r.classList.add('leaving'); setTimeout(() => { writeUndo({ key: k, name: it.name || '', amount: it.amount, action: 'dropped', at: Date.now() }); saveExp(k, { status: 'dropped', dropped_at: Date.now() }); }, 320); } });
                     r.appendChild(drop);
-                    list.appendChild(r);
+                    grp.appendChild(r);
+                });
+                list.appendChild(grp);
                 });
                 if (!openExp.length) list.appendChild(el('div', 'ws-exp-empty', 'ما فيه فلوس جاية مسجلة'));
                 // Add one: a single «＋ أضف» button that opens the boxes smoothly (who, how much, owed or maybe, monthly or once)
@@ -14280,16 +14307,35 @@ window.loadClientReadiness = function(box) {
     }).catch(err => console.warn('client readiness load failed', err));
 };
 
+// While the White Screen is open and he leaves the tab, the board under it rests (not drawn), so on his return
+// Chrome draws only the White Screen. It came back blank for seconds because the whole board was redrawn first (2026-12-01).
+// The board comes back under the White Screen a moment after he returns, so closing stays as fast as before.
+window.__wsRestTimer = null;
+document.addEventListener('visibilitychange', () => {
+    if (!document.body || !document.body.classList.contains('ws-open')) return;
+    clearTimeout(window.__wsRestTimer);
+    if (document.hidden) document.body.classList.add('ws-board-rest');
+    else window.__wsRestTimer = setTimeout(() => document.body.classList.remove('ws-board-rest'), 1500);
+});
+
 window.closeWhiteScreen = function() {
     if (window.__wsStopRec) window.__wsStopRec();
     const ws = document.getElementById('white-screen-overlay');
-    if (ws) ws.classList.remove('active');
-    document.body.classList.remove('ws-open');
-    // The board was not redrawn while the White Screen was open; catch up once now
-    if (window.__renderPendingWhileWhite) {
-        window.__renderPendingWhileWhite = false;
-        if (typeof render === 'function') render();
-    }
+    const finish = () => {
+        if (ws) ws.classList.remove('active');
+        document.body.classList.remove('ws-open');
+        // The board was not redrawn while the White Screen was open; catch up once now
+        if (window.__renderPendingWhileWhite) {
+            window.__renderPendingWhileWhite = false;
+            if (typeof render === 'function') render();
+        }
+    };
+    clearTimeout(window.__wsRestTimer);
+    if (document.body.classList.contains('ws-board-rest')) {
+        // Let the board draw under the White Screen first, then lift the White Screen
+        document.body.classList.remove('ws-board-rest');
+        requestAnimationFrame(() => requestAnimationFrame(finish));
+    } else finish();
 };
 
 document.addEventListener('keydown', (e) => {
