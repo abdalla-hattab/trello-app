@@ -2647,3 +2647,9 @@ body.ws-open.ws-board-rest .app-container { visibility: hidden; }
 .ws-exp-laterbox-anim { animation: ws-later-in .3s ease; }
 @keyframes ws-later-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ws-exp-laterbox-anim { animation: none; } }
+/* «وصل هذا الشهر» box: payments marked paid since the 1st of the month (2026-12-02) */
+.ws-exp-paidhead { margin-top: 6px; }
+.ws-exp-paidsum { color: #6fd39b; font-weight: 600; }
+.ws-exp-paidbox .ws-exp-row { border-bottom: 1px solid #343842; }
+.ws-exp-paidbox .ws-exp-row:last-child { border-bottom: 0; }
+.ws-exp-paidamt { cursor: default; color: #6fd39b; }

@@ -13972,6 +13972,43 @@ window.loadClientReadiness = function(box) {
                     }
                     window.__wsLaterAnim = false;
                 }
+                // «وصل هذا الشهر» (2026-12-02: «نضيف اللي إجا هذا الشهر، يعني اللي دفعوا هذا الشهر»):
+                // every payment marked «✓ دفع» since the 1st of this month, newest first; it starts from zero each month by itself.
+                const monthStart = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1).getTime(); })();
+                const paidKeys = Object.keys(exp).filter(k => exp[k] && exp[k].status === 'paid' && Number(exp[k].paid_at) >= monthStart)
+                    .sort((a, b) => (Number(exp[b].paid_at) || 0) - (Number(exp[a].paid_at) || 0));
+                if (paidKeys.length) {
+                    const showPaid = !!window.__wsShowPaid;
+                    const paidSum = paidKeys.reduce((s, k) => s + (Number(exp[k].amount) || 0), 0);
+                    const ph = el('button', 'ws-exp-laterhead ws-exp-paidhead');
+                    ph.appendChild(el('span', '', `✅ وصل هذا الشهر (${paidKeys.length})`));
+                    if (paidSum > 0) ph.appendChild(el('span', 'ws-exp-paidsum', ` · ${fmt(paidSum)} ريال`));
+                    ph.appendChild(el('span', 'ws-exp-arrow', showPaid ? ' ▴' : ' ▾'));
+                    ph.title = showPaid ? 'سكّر' : 'افتح اللي دفعوا هذا الشهر';
+                    ph.addEventListener('click', (e) => { e.stopPropagation(); window.__wsShowPaid = !showPaid; window.__wsPaidAnim = !showPaid; paint(data, prices); });
+                    list.appendChild(ph);
+                    if (showPaid) {
+                        const pbox = el('div', 'ws-exp-laterbox ws-exp-paidbox' + (window.__wsPaidAnim ? ' ws-exp-laterbox-anim' : ''));
+                        paidKeys.forEach(k => {
+                            const it = exp[k];
+                            const r = el('div', 'ws-exp-row');
+                            const nm = el('div', 'ws-exp-name');
+                            nm.appendChild(el('div', 'ws-exp-title', it.name || ''));
+                            let day = '';
+                            try { day = new Date(Number(it.paid_at)).toLocaleDateString('ar-u-ca-gregory-nu-latn', { day: 'numeric', month: 'long' }); } catch (e) { day = ''; }
+                            if (day) nm.appendChild(el('div', 'ws-exp-note', `دفع ${day}`));
+                            r.appendChild(nm);
+                            r.appendChild(el('div', 'ws-exp-amt ws-exp-paidamt', Number(it.amount) > 0 ? `${fmt(it.amount)} ريال` : '-'));
+                            const back = el('button', 'ws-exp-later', '↩ تراجع');
+                            back.title = 'ما دفع: رجّعه للفلوس الجاية';
+                            back.addEventListener('click', (e) => { e.stopPropagation(); r.classList.add('leaving'); setTimeout(() => { window.__wsArrive = k; saveExp(k, { status: 'open', paid_at: null }); }, 320); });
+                            r.appendChild(back);
+                            pbox.appendChild(r);
+                        });
+                        list.appendChild(pbox);
+                    }
+                    window.__wsPaidAnim = false;
+                }
                 // Add one: a single «＋ أضف» button that opens the boxes smoothly (who, how much, owed or maybe, monthly or once)
                 if (!window.__wsAddOpen) {
                     const openAdd = el('button', 'ws-exp-addopen', '＋ أضف');
