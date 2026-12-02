@@ -13735,17 +13735,17 @@ window.loadClientReadiness = function(box) {
             const subs = list.filter(isSubscriber);
             const realSum = subs.reduce((sum, c) => sum + c.pay.amount, 0);
             const money = el('div', 'ws-money-hero');
-            const num = el('div', 'ws-money-num');
-            num.appendChild(document.createTextNode(fmt(realSum)));
-            num.appendChild(el('span', 'ws-money-cur', ' ريال'));
-            money.appendChild(num);
-            money.appendChild(el('div', 'ws-money-label', `${subs.length} يدفعون من ${list.length} عميل`));
             // Money on its way (Firebase company_expected): «عليه» = owed now, «ممكن» = may pay. Only «عليه» fills the bar.
             const exp = window.__wsExpected || {};
             const openExp = Object.keys(exp).filter(k => exp[k] && (exp[k].status || 'open') === 'open')
                 .sort((a, b) => (exp[b].sure ? 1 : 0) - (exp[a].sure ? 1 : 0) || (Number(exp[b].amount) || 0) - (Number(exp[a].amount) || 0));
             const sureSum = openExp.filter(k => exp[k].sure).reduce((s, k) => s + (Number(exp[k].amount) || 0), 0);
             const maybeSum = openExp.filter(k => !exp[k].sure).reduce((s, k) => s + (Number(exp[k].amount) || 0), 0);
+            // «وصل هذا الشهر»: every payment marked «✓ دفع» since the 1st of this month, newest first; starts from zero each month by itself
+            const monthStart = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1).getTime(); })();
+            const paidKeys = Object.keys(exp).filter(k => exp[k] && exp[k].status === 'paid' && Number(exp[k].paid_at) >= monthStart)
+                .sort((a, b) => (Number(exp[b].paid_at) || 0) - (Number(exp[a].paid_at) || 0));
+            const paidSum = paidKeys.reduce((s, k) => s + (Number(exp[k].amount) || 0), 0);
             // The monthly income goal (Firebase company_goal), set by the supervisor with one tap
             const goal = Number(window.__wsGoal) || 0;
             const goalBox = el('div', 'ws-goal');
@@ -13780,16 +13780,45 @@ window.loadClientReadiness = function(box) {
                 goalBox.appendChild(form);
                 setTimeout(() => input.focus(), 0);
             };
+            const stats = el('div', 'ws-big3');
+            const mkStat = (label, value, sub, cls) => {
+                const st = el('div', 'ws-big' + (cls ? ' ' + cls : ''));
+                st.appendChild(el('div', 'ws-big-lab', label));
+                st.appendChild(el('div', 'ws-big-num', fmt(value)));
+                st.appendChild(el('div', 'ws-big-cur', 'ريال'));
+                if (sub) st.appendChild(el('div', 'ws-big-sub', sub));
+                return st;
+            };
+            const nPaid = paidKeys.length;
+            const sPaid = mkStat('✅ وصل هذا الشهر', paidSum, nPaid === 0 ? 'ما وصل شي للحين' : nPaid === 1 ? 'دفعة وحدة' : nPaid === 2 ? 'دفعتين' : nPaid <= 10 ? `${nPaid} دفعات` : `${nPaid} دفعة`, 'paid');
+            if (nPaid) {
+                sPaid.title = 'اضغط وشوف مين دفع';
+                sPaid.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    window.__wsShowExp = true; window.__wsShowPaid = true; window.__wsPaidAnim = true;
+                    paint(data, prices);
+                    setTimeout(() => { const b = document.querySelector('.ws-exp-paidhead'); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
+                });
+            }
+            stats.appendChild(sPaid);
+            stats.appendChild(mkStat('الاشتراكات بالشهر', realSum, `${subs.length} يدفعون من ${list.length} عميل`, 'subs'));
             if (goal > 0) {
                 const left = Math.max(0, goal - realSum);
-                const txt = el('div', 'ws-goal-text', left > 0
-                    ? `🎯 هدفك ${fmt(goal)} ريال · باقي ${fmt(left)}`
-                    : `🎯 وصلت هدفك ${fmt(goal)} ريال 🎉`);
+                const sGoal = mkStat('🎯 الهدف', goal, left > 0 ? `باقي ${fmt(left)}` : 'وصلت هدفك 🎉', 'goal');
                 const edit = el('button', 'ws-goal-edit', '✎');
                 edit.title = 'غيّر الهدف';
                 edit.addEventListener('click', (e) => { e.stopPropagation(); showGoalForm(); });
-                txt.appendChild(edit);
-                goalBox.appendChild(txt);
+                sGoal.querySelector('.ws-big-lab').appendChild(edit);
+                stats.appendChild(sGoal);
+            } else {
+                const sGoal = el('div', 'ws-big goal');
+                const setBtn0 = el('button', 'ws-goal-set', '🎯 حط هدف الدخل بالشهر');
+                setBtn0.addEventListener('click', (e) => { e.stopPropagation(); showGoalForm(); });
+                sGoal.appendChild(setBtn0);
+                stats.appendChild(sGoal);
+            }
+            money.appendChild(stats);
+            if (goal > 0) {
                 const gb = el('div', 'ws-goal-bar');
                 const gf = el('div', 'ws-goal-fill');
                 const darkPct = Math.min(100, Math.round(realSum / goal * 100));
@@ -13803,10 +13832,6 @@ window.loadClientReadiness = function(box) {
                 window.__wsBarPrev = { dark: darkPct, light: lightPct };
                 requestAnimationFrame(() => requestAnimationFrame(() => { gf.style.width = darkPct + '%'; gf2.style.width = lightPct + '%'; }));
                 goalBox.appendChild(gb);
-            } else {
-                const setBtn = el('button', 'ws-goal-set', '🎯 حط هدف الدخل بالشهر');
-                setBtn.addEventListener('click', (e) => { e.stopPropagation(); showGoalForm(); });
-                goalBox.appendChild(setBtn);
             }
             money.appendChild(goalBox);
             const ex = el('div', 'ws-exp');
@@ -13974,12 +13999,8 @@ window.loadClientReadiness = function(box) {
                 }
                 // «وصل هذا الشهر» (2026-12-02: «نضيف اللي إجا هذا الشهر، يعني اللي دفعوا هذا الشهر»):
                 // every payment marked «✓ دفع» since the 1st of this month, newest first; it starts from zero each month by itself.
-                const monthStart = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1).getTime(); })();
-                const paidKeys = Object.keys(exp).filter(k => exp[k] && exp[k].status === 'paid' && Number(exp[k].paid_at) >= monthStart)
-                    .sort((a, b) => (Number(exp[b].paid_at) || 0) - (Number(exp[a].paid_at) || 0));
                 if (paidKeys.length) {
                     const showPaid = !!window.__wsShowPaid;
-                    const paidSum = paidKeys.reduce((s, k) => s + (Number(exp[k].amount) || 0), 0);
                     const ph = el('button', 'ws-exp-laterhead ws-exp-paidhead');
                     ph.appendChild(el('span', '', `✅ وصل هذا الشهر (${paidKeys.length})`));
                     if (paidSum > 0) ph.appendChild(el('span', 'ws-exp-paidsum', ` · ${fmt(paidSum)} ريال`));

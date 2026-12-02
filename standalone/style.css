@@ -2653,3 +2653,24 @@ body.ws-open.ws-board-rest .app-container { visibility: hidden; }
 .ws-exp-paidbox .ws-exp-row { border-bottom: 1px solid #343842; }
 .ws-exp-paidbox .ws-exp-row:last-child { border-bottom: 0; }
 .ws-exp-paidamt { cursor: default; color: #6fd39b; }
+
+/* ثلاث أرقام كبيرة أعلى الشاشة البيضاء (2026-12-02) */
+.ws-big3 { display: flex; justify-content: center; align-items: stretch; max-width: 960px; margin: 0 auto; }
+.ws-big { flex: 1; text-align: center; padding: 6px 14px 4px; min-width: 0; }
+.ws-big + .ws-big { border-right: 1px solid #343842; }
+.ws-big-lab { font-size: 21px; font-weight: 600; color: #c9cbd1; display: flex; justify-content: center; align-items: center; gap: 6px; }
+.ws-big-num { font-size: 70px; font-weight: 600; line-height: 1.05; letter-spacing: -1px; margin-top: 10px; direction: ltr; unicode-bidi: isolate; }
+.ws-big-cur { font-size: 24px; color: #c9cbd1; margin-top: 2px; }
+.ws-big-sub { font-size: 18px; color: #a8abb3; margin-top: 8px; }
+.ws-big.paid .ws-big-num { color: #6fd39b; }
+.ws-big.paid[title] { cursor: pointer; }
+.ws-big.paid[title]:hover .ws-big-num { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 8px; }
+.ws-big.goal { display: flex; flex-direction: column; justify-content: center; }
+.ws-big .ws-goal-edit { margin: 0; }
+@media (max-width: 700px) {
+    .ws-big3 { flex-direction: column; gap: 6px; }
+    .ws-big { padding: 14px 4px; }
+    .ws-big + .ws-big { border-right: none; border-top: 1px solid #343842; }
+    .ws-big-num { font-size: 50px; }
+    .ws-big-lab { font-size: 18px; }
+}
