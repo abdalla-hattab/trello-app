@@ -2693,3 +2693,9 @@ body.ws-open.ws-board-rest .app-container { visibility: hidden; }
 .ws-subpay.undo:hover { border-color: #a55f00; color: #a55f00; }
 .ws-subpay.gone { opacity: 0; transform: scale(.7); max-width: 0; padding-left: 0; padding-right: 0; border-width: 0; margin: 0; }
 @keyframes ws-subpay-in { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: scale(1); } }
+/* «عليه / ممكن» يسأل قبل ما يتغيّر */
+.ws-exp-ask { display: inline-flex; align-items: center; gap: 6px; background: #2f3239; border: 1px solid #4a4e57; border-radius: 999px; padding: 3px 4px 3px 10px; animation: ws-subpay-in .25s ease; white-space: nowrap; }
+.ws-exp-ask-q { font-size: 14px; font-weight: 700; color: #fff; padding-inline-start: 6px; }
+.ws-exp-ask-yes, .ws-exp-ask-no { border: 0; border-radius: 999px; padding: 4px 12px; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.ws-exp-ask-yes { background: #a8e6c4; color: #10422a; }
+.ws-exp-ask-no { background: #4a4e57; color: #fff; }

@@ -13985,8 +13985,25 @@ window.loadClientReadiness = function(box) {
                     });
                     r.appendChild(amtEl);
                     const tag = el('button', 'ws-exp-tag ' + (it.sure ? 'sure' : 'maybe'), it.sure ? 'عليه' : 'ممكن');
-                    tag.title = 'اضغط وغيّر بين عليه وممكن';
-                    tag.addEventListener('click', (e) => { e.stopPropagation(); saveExp(k, { sure: !it.sure }); });
+                    tag.title = it.sure ? 'تبي تخليه «ممكن»؟ اضغط وبيسألك أول' : 'تبي تخليه «عليه»؟ اضغط وبيسألك أول';
+                    // A tap never changes it by itself (2026-12-02: a wrong tap moved المجهلي to «ممكن»): it asks first, in place, and closes by itself after 6 seconds
+                    tag.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const to = it.sure ? 'ممكن' : 'عليه';
+                        const ask = el('span', 'ws-exp-ask');
+                        ask.appendChild(el('span', 'ws-exp-ask-q', `تخليه ${to}؟`));
+                        const yes = el('button', 'ws-exp-ask-yes', 'أيوه');
+                        const no = el('button', 'ws-exp-ask-no', 'لا');
+                        let timer = null;
+                        const close = () => { clearTimeout(timer); if (ask.isConnected) ask.replaceWith(tag); };
+                        yes.addEventListener('click', (ev) => { ev.stopPropagation(); clearTimeout(timer); yes.disabled = true; saveExp(k, { sure: !it.sure }); });
+                        no.addEventListener('click', (ev) => { ev.stopPropagation(); close(); });
+                        ask.addEventListener('click', (ev) => ev.stopPropagation());
+                        ask.appendChild(yes);
+                        ask.appendChild(no);
+                        tag.replaceWith(ask);
+                        timer = setTimeout(close, 6000);
+                    });
                     r.appendChild(tag);
                     const laterBtn = el('button', 'ws-exp-later', isLater ? '↩ الحين' : '⏳ بعدين');
                     laterBtn.title = isLater ? 'رجّعه فوق مع اللي موعدهم الحين' : 'مو موعده الحين: انقله لخانة بعدين';
