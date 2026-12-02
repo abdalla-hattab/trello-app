@@ -2699,3 +2699,7 @@ body.ws-open.ws-board-rest .app-container { visibility: hidden; }
 .ws-exp-ask-yes, .ws-exp-ask-no { border: 0; border-radius: 999px; padding: 4px 12px; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .ws-exp-ask-yes { background: #a8e6c4; color: #10422a; }
 .ws-exp-ask-no { background: #4a4e57; color: #fff; }
+/* الخط الأخضر: الغامق والفاتح ملزقين، والدوران بس في طرف الجزء المليان (2026-12-03) */
+.ws-goal-fill { border-radius: 0; }
+.ws-goal-fill2 { border-radius: 999px 0 0 999px; }
+.ws-goal-bar.no-light .ws-goal-fill { border-radius: 999px 0 0 999px; }

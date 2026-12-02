@@ -13881,6 +13881,7 @@ window.loadClientReadiness = function(box) {
                 gf2.style.width = prevBar.light + '%';
                 gb.appendChild(gf2);
                 window.__wsBarPrev = { dark: darkPct, light: lightPct };
+                if (lightPct === 0) gb.classList.add('no-light');
                 requestAnimationFrame(() => requestAnimationFrame(() => { gf.style.width = darkPct + '%'; gf2.style.width = lightPct + '%'; }));
                 goalBox.appendChild(gb);
             }
