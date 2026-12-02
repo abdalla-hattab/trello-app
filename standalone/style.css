@@ -2686,3 +2686,10 @@ body.ws-open.ws-board-rest .app-container { visibility: hidden; }
 @media (max-width: 700px) {
     .ws-compact .ws-top-side { flex-wrap: wrap; flex-shrink: 1; min-width: 0; gap: 10px 14px; }
 }
+/* زر دفع الشهر: يروح بعد الدفع، و«تراجع» 10 ثواني */
+.ws-subpay { max-width: 240px; overflow: hidden; transition: opacity .4s ease, transform .4s ease, max-width .4s ease, padding .4s ease, border-width .4s ease, margin .4s ease; }
+.ws-subpay.pressed { background: #e3f6ec; border-color: #bfe7d0; color: #1f845a; transform: scale(.94); }
+.ws-subpay.undo { background: #fff4e0; border-color: #f0c98a; color: #a55f00; animation: ws-subpay-in .3s ease; font-variant-numeric: tabular-nums; }
+.ws-subpay.undo:hover { border-color: #a55f00; color: #a55f00; }
+.ws-subpay.gone { opacity: 0; transform: scale(.7); max-width: 0; padding-left: 0; padding-right: 0; border-width: 0; margin: 0; }
+@keyframes ws-subpay-in { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: scale(1); } }

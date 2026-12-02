@@ -14270,10 +14270,36 @@ window.loadClientReadiness = function(box) {
             if (group.paying && !lost) {
                 const paidNow = !!subPayNow[c.slug];
                 const mn = monthName(nowMonthKey);
-                const mb = el('button', 'ws-subpay' + (paidNow ? ' done' : ''), paidNow ? `✅ دفع ${mn}` : `دفع ${mn}؟`);
-                mb.title = paidNow ? 'اضغط لو ما دفع (تراجع)' : 'اضغط لما يوصل اشتراكه هذا الشهر';
-                mb.addEventListener('click', (e) => { e.stopPropagation(); saveSubPay(nowMonthKey, c, !paidNow); });
-                right.appendChild(mb);
+                // Paid = the button goes away. Right after the tap: «↩ تراجع» for 10 seconds (in case of a wrong tap), then it fades out
+                const just = window.__wsSubJust || (window.__wsSubJust = {});
+                const until = Number(just[c.slug]) || 0;
+                if (!paidNow) {
+                    const mb = el('button', 'ws-subpay', `دفع ${mn}؟`);
+                    mb.title = 'اضغط لما يوصل اشتراكه هذا الشهر';
+                    mb.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        mb.disabled = true;
+                        mb.classList.add('pressed');
+                        just[c.slug] = Date.now() + 10000;
+                        saveSubPay(nowMonthKey, c, true);
+                    });
+                    right.appendChild(mb);
+                } else if (until > Date.now()) {
+                    const secs = () => Math.max(0, Math.ceil((until - Date.now()) / 1000));
+                    const ub = el('button', 'ws-subpay undo', `↩ تراجع ${secs()}`);
+                    ub.title = 'ضغطت دفع بالغلط؟ اضغط هنا';
+                    ub.addEventListener('click', (e) => { e.stopPropagation(); delete just[c.slug]; ub.disabled = true; saveSubPay(nowMonthKey, c, false); });
+                    const tick = setInterval(() => {
+                        if (!ub.isConnected || ub.disabled) { clearInterval(tick); return; }
+                        const n = secs();
+                        if (n > 0) { ub.textContent = `↩ تراجع ${n}`; return; }
+                        clearInterval(tick);
+                        delete just[c.slug];
+                        ub.classList.add('gone');
+                        setTimeout(() => ub.remove(), 450);
+                    }, 250);
+                    right.appendChild(ub);
+                }
                 lateMonths(c.slug).forEach(k => {
                     const lp = el('button', 'ws-subpay late', `ما دفع ${monthName(k)}`);
                     lp.title = 'اضغط لو دفع هذا الشهر';
