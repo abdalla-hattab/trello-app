@@ -13717,6 +13717,35 @@ window.loadClientReadiness = function(box) {
 
         // What we expect to collect at the end of the month
         const fmt = (n) => Number(n || 0).toLocaleString('en-US');
+        // Subscribers' monthly payment, ticked one by one each month (Firebase company_sub_pay/<YYYY-MM>/<slug>); tracking starts Dec 2026
+        const SUB_PAY_START = '2026-12';
+        const monthKeyOf = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+        const nowMonthKey = monthKeyOf(new Date());
+        const monthName = (key) => { const [y, m] = key.split('-').map(Number); try { return new Date(y, m - 1, 15).toLocaleDateString('ar-u-ca-gregory', { month: 'long' }); } catch (e) { return key; } };
+        const subPay = window.__wsSubPay || {};
+        const subPayNow = subPay[nowMonthKey] || {};
+        // Earlier months (from the start) with no tick for this client = «ما دفع <الشهر>»
+        const lateMonths = (slug) => {
+            const out = [];
+            const t = new Date();
+            let d = new Date(t.getFullYear(), t.getMonth() - 1, 1);
+            while (monthKeyOf(d) >= SUB_PAY_START && out.length < 12) {
+                const k = monthKeyOf(d);
+                if (!(subPay[k] || {})[slug]) out.push(k);
+                d = new Date(d.getFullYear(), d.getMonth() - 1, 1);
+            }
+            return out.reverse();
+        };
+        const saveSubPay = (monthKey, c, on) => {
+            const ref = fdb.ref('company_sub_pay/' + monthKey + '/' + c.slug);
+            const rec = on ? { amount: (c.pay && c.pay.amount) || 0, paid_at: Date.now(), name: c.name || '' } : null;
+            return (on ? ref.set(rec) : ref.remove()).then(() => {
+                const m = Object.assign({}, (window.__wsSubPay || {})[monthKey]);
+                if (on) m[c.slug] = rec; else delete m[c.slug];
+                window.__wsSubPay = Object.assign({}, window.__wsSubPay, { [monthKey]: m });
+                paint(data, prices);
+            }).catch(err => { console.warn('sub pay save failed', err); alert('ما انحفظ، جرّب مرة ثانية'); });
+        };
         let totals = null;
         if (data) {
             const paying = list.filter(c => c.pay && c.pay.amount > 0);
@@ -13746,6 +13775,10 @@ window.loadClientReadiness = function(box) {
             const paidKeys = Object.keys(exp).filter(k => exp[k] && exp[k].status === 'paid' && Number(exp[k].paid_at) >= monthStart)
                 .sort((a, b) => (Number(exp[b].paid_at) || 0) - (Number(exp[a].paid_at) || 0));
             const paidSum = paidKeys.reduce((s, k) => s + (Number(exp[k].amount) || 0), 0);
+            const subPaidList = subs.filter(c => subPayNow[c.slug]);
+            const subPaidSum = subPaidList.reduce((s, c) => s + (Number(subPayNow[c.slug].amount) || 0), 0);
+            const arrivedSum = paidSum + subPaidSum;
+            const nArrived = paidKeys.length + subPaidList.length;
             // The monthly income goal (Firebase company_goal), set by the supervisor with one tap
             const goal = Number(window.__wsGoal) || 0;
             const goalBox = el('div', 'ws-goal');
@@ -13789,8 +13822,8 @@ window.loadClientReadiness = function(box) {
                 if (sub) st.appendChild(el('div', 'ws-big-sub', sub));
                 return st;
             };
-            const nPaid = paidKeys.length;
-            const sPaid = mkStat('✅ وصل هذا الشهر', paidSum, nPaid === 0 ? 'ما وصل شي للحين' : nPaid === 1 ? 'دفعة وحدة' : nPaid === 2 ? 'دفعتين' : nPaid <= 10 ? `${nPaid} دفعات` : `${nPaid} دفعة`, 'paid');
+            const nPaid = nArrived;
+            const sPaid = mkStat('✅ وصل هذا الشهر', arrivedSum, nPaid === 0 ? 'ما وصل شي للحين' : nPaid === 1 ? 'دفعة وحدة' : nPaid === 2 ? 'دفعتين' : nPaid <= 10 ? `${nPaid} دفعات` : `${nPaid} دفعة`, 'paid');
             if (nPaid) {
                 sPaid.title = 'اضغط وشوف مين دفع';
                 sPaid.addEventListener('click', (e) => {
@@ -13999,11 +14032,11 @@ window.loadClientReadiness = function(box) {
                 }
                 // «وصل هذا الشهر» (2026-12-02: «نضيف اللي إجا هذا الشهر، يعني اللي دفعوا هذا الشهر»):
                 // every payment marked «✓ دفع» since the 1st of this month, newest first; it starts from zero each month by itself.
-                if (paidKeys.length) {
+                if (nArrived) {
                     const showPaid = !!window.__wsShowPaid;
                     const ph = el('button', 'ws-exp-laterhead ws-exp-paidhead');
-                    ph.appendChild(el('span', '', `✅ وصل هذا الشهر (${paidKeys.length})`));
-                    if (paidSum > 0) ph.appendChild(el('span', 'ws-exp-paidsum', ` · ${fmt(paidSum)} ريال`));
+                    ph.appendChild(el('span', '', `✅ وصل هذا الشهر (${nArrived})`));
+                    if (arrivedSum > 0) ph.appendChild(el('span', 'ws-exp-paidsum', ` · ${fmt(arrivedSum)} ريال`));
                     ph.appendChild(el('span', 'ws-exp-arrow', showPaid ? ' ▴' : ' ▾'));
                     ph.title = showPaid ? 'سكّر' : 'افتح اللي دفعوا هذا الشهر';
                     ph.addEventListener('click', (e) => { e.stopPropagation(); window.__wsShowPaid = !showPaid; window.__wsPaidAnim = !showPaid; paint(data, prices); });
@@ -14023,6 +14056,20 @@ window.loadClientReadiness = function(box) {
                             const back = el('button', 'ws-exp-later', '↩ تراجع');
                             back.title = 'ما دفع: رجّعه للفلوس الجاية';
                             back.addEventListener('click', (e) => { e.stopPropagation(); r.classList.add('leaving'); setTimeout(() => { window.__wsArrive = k; saveExp(k, { status: 'open', paid_at: null }); }, 320); });
+                            r.appendChild(back);
+                            pbox.appendChild(r);
+                        });
+                        subPaidList.forEach(c => {
+                            const r = el('div', 'ws-exp-row');
+                            const nm = el('div', 'ws-exp-name');
+                            nm.appendChild(el('div', 'ws-exp-title', c.name || c.slug || ''));
+                            nm.appendChild(el('div', 'ws-exp-note', `اشتراك ${monthName(nowMonthKey)}`));
+                            r.appendChild(nm);
+                            const amt = Number(subPayNow[c.slug].amount) || 0;
+                            r.appendChild(el('div', 'ws-exp-amt ws-exp-paidamt', amt > 0 ? `${fmt(amt)} ريال` : '-'));
+                            const back = el('button', 'ws-exp-later', '↩ تراجع');
+                            back.title = 'ما دفع اشتراك هذا الشهر';
+                            back.addEventListener('click', (e) => { e.stopPropagation(); r.classList.add('leaving'); setTimeout(() => saveSubPay(nowMonthKey, c, false), 320); });
                             r.appendChild(back);
                             pbox.appendChild(r);
                         });
@@ -14094,6 +14141,13 @@ window.loadClientReadiness = function(box) {
         const rows = el('div', 'ws-rows ws-compact');
         groups.forEach(group => {
         if (group.title) rows.appendChild(el('div', 'ws-group-title', group.title));
+        if (group.paying && group.items.length) {
+            const done = group.items.filter(c => subPayNow[c.slug]);
+            const leftSum = group.items.filter(c => !subPayNow[c.slug]).reduce((s, c) => s + ((c.pay && c.pay.amount) || 0), 0);
+            const mn = monthName(nowMonthKey);
+            rows.appendChild(el('div', 'ws-subpay-sum' + (done.length === group.items.length ? ' all' : ''),
+                done.length === group.items.length ? `كلهم دفعوا ${mn} 🎉` : `دفعوا ${mn}: ${done.length} من ${group.items.length} · باقي ${fmt(leftSum)} ريال`));
+        }
         let rank = 0;
         group.items.forEach((c) => {
             const i = rank++;
@@ -14213,6 +14267,20 @@ window.loadClientReadiness = function(box) {
                 if (window.__wsRec) { alert('فيه تسجيل شغّال لعميل ثاني، وقّفه أول'); return; }
                 startRec(c, () => paint(data, prices));
             });
+            if (group.paying && !lost) {
+                const paidNow = !!subPayNow[c.slug];
+                const mn = monthName(nowMonthKey);
+                const mb = el('button', 'ws-subpay' + (paidNow ? ' done' : ''), paidNow ? `✅ دفع ${mn}` : `دفع ${mn}؟`);
+                mb.title = paidNow ? 'اضغط لو ما دفع (تراجع)' : 'اضغط لما يوصل اشتراكه هذا الشهر';
+                mb.addEventListener('click', (e) => { e.stopPropagation(); saveSubPay(nowMonthKey, c, !paidNow); });
+                right.appendChild(mb);
+                lateMonths(c.slug).forEach(k => {
+                    const lp = el('button', 'ws-subpay late', `ما دفع ${monthName(k)}`);
+                    lp.title = 'اضغط لو دفع هذا الشهر';
+                    lp.addEventListener('click', (e) => { e.stopPropagation(); if (confirm(`تسجّل إن ${c.name || ''} دفع ${monthName(k)}؟`)) saveSubPay(k, c, true); });
+                    right.appendChild(lp);
+                });
+            }
             right.appendChild(mic);
             right.appendChild(payEl);
             // Pays / does not pay: one tap, right next to the price
@@ -14384,8 +14452,9 @@ window.loadClientReadiness = function(box) {
     };
     if (!box.dataset.loaded) paint(null);
     if (typeof fdb === 'undefined' || !fdb) return;
-    Promise.all([fdb.ref('client_readiness').once('value'), fdb.ref('client_prices').once('value'), fdb.ref('client_voice_meta').once('value'), fdb.ref('client_verdict').once('value'), fdb.ref('company_goal').once('value'), fdb.ref('company_expected').once('value')]).then(([snap, pricesSnap, voiceSnap, verdictSnap, goalSnap, expSnap]) => {
+    Promise.all([fdb.ref('client_readiness').once('value'), fdb.ref('client_prices').once('value'), fdb.ref('client_voice_meta').once('value'), fdb.ref('client_verdict').once('value'), fdb.ref('company_goal').once('value'), fdb.ref('company_expected').once('value'), fdb.ref('company_sub_pay').once('value')]).then(([snap, pricesSnap, voiceSnap, verdictSnap, goalSnap, expSnap, subPaySnap]) => {
         box.dataset.loaded = '1';
+        window.__wsSubPay = subPaySnap.val() || {};
         window.__wsExpected = expSnap.val() || {};
         window.__wsGoal = (goalSnap.val() || {}).monthly_sar || 0;
         window.__wsVoice = voiceSnap.val() || {};

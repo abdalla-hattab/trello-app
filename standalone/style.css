@@ -2654,14 +2654,16 @@ body.ws-open.ws-board-rest .app-container { visibility: hidden; }
 .ws-exp-paidbox .ws-exp-row:last-child { border-bottom: 0; }
 .ws-exp-paidamt { cursor: default; color: #6fd39b; }
 
-/* ثلاث أرقام كبيرة أعلى الشاشة البيضاء (2026-12-02) */
-.ws-big3 { display: flex; justify-content: center; align-items: stretch; max-width: 960px; margin: 0 auto; }
-.ws-big { flex: 1; text-align: center; padding: 6px 14px 4px; min-width: 0; }
+/* ثلاث أرقام كبيرة أعلى الشاشة البيضاء (2026-12-02)، بنفس خط وشكل الصورة اللي وافق عليها */
+.ws-head .ws-title, .ws-money-hero, .ws-money-hero * { font-family: 'IBM Plex Sans Arabic', 'Inter', -apple-system, sans-serif; }
+.ws-head .ws-title { font-weight: 700; }
+.ws-big3 { display: flex; justify-content: center; align-items: stretch; gap: 18px; max-width: 980px; margin: 0 auto; }
+.ws-big { flex: 1; text-align: center; padding: 10px 6px; min-width: 0; }
 .ws-big + .ws-big { border-right: 1px solid #343842; }
-.ws-big-lab { font-size: 21px; font-weight: 600; color: #c9cbd1; display: flex; justify-content: center; align-items: center; gap: 6px; }
-.ws-big-num { font-size: 70px; font-weight: 600; line-height: 1.05; letter-spacing: -1px; margin-top: 10px; direction: ltr; unicode-bidi: isolate; }
-.ws-big-cur { font-size: 24px; color: #c9cbd1; margin-top: 2px; }
-.ws-big-sub { font-size: 18px; color: #a8abb3; margin-top: 8px; }
+.ws-big-lab { font-size: 22px; font-weight: 400; color: #c9cbd1; margin-bottom: 8px; display: flex; justify-content: center; align-items: center; gap: 6px; }
+.ws-big-num { font-size: 74px; font-weight: 700; line-height: 1.05; letter-spacing: 0; direction: ltr; unicode-bidi: isolate; }
+.ws-big-cur { font-size: 26px; font-weight: 500; color: #c9cbd1; }
+.ws-big-sub { font-size: 19px; color: #a8abb3; margin-top: 8px; }
 .ws-big.paid .ws-big-num { color: #6fd39b; }
 .ws-big.paid[title] { cursor: pointer; }
 .ws-big.paid[title]:hover .ws-big-num { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 8px; }
@@ -2671,6 +2673,16 @@ body.ws-open.ws-board-rest .app-container { visibility: hidden; }
     .ws-big3 { flex-direction: column; gap: 6px; }
     .ws-big { padding: 14px 4px; }
     .ws-big + .ws-big { border-right: none; border-top: 1px solid #343842; }
-    .ws-big-num { font-size: 50px; }
-    .ws-big-lab { font-size: 18px; }
+    .ws-big-num { font-size: 52px; }
+    .ws-big-lab { font-size: 19px; }
+}
+/* دفع الشهر جنب كل مشترك */
+.ws-subpay { border: 1px solid #c9ccd3; background: #fff; color: #171a20; border-radius: 999px; padding: 6px 14px; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.ws-subpay:hover { border-color: #1f845a; color: #1f845a; }
+.ws-subpay.done { background: #e3f6ec; border-color: #bfe7d0; color: #1f845a; }
+.ws-subpay.late { background: #fde8e6; border-color: #f6c7c2; color: #c9372c; }
+.ws-subpay-sum { font-size: 16px; font-weight: 600; color: #5c5e62; padding: 0 8px 10px; }
+.ws-subpay-sum.all { color: #1f845a; }
+@media (max-width: 700px) {
+    .ws-compact .ws-top-side { flex-wrap: wrap; flex-shrink: 1; min-width: 0; gap: 10px 14px; }
 }
