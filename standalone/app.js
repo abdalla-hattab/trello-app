@@ -13836,8 +13836,8 @@ window.loadClientReadiness = function(box) {
             stats.appendChild(sPaid);
             stats.appendChild(mkStat('الاشتراكات بالشهر', realSum, `${subs.length} يدفعون من ${list.length} عميل`, 'subs'));
             if (goal > 0) {
-                const left = Math.max(0, goal - realSum);
-                const sGoal = mkStat('🎯 الهدف', goal, left > 0 ? `باقي ${fmt(left)}` : 'وصلت هدفك 🎉', 'goal');
+                const left = Math.max(0, goal - arrivedSum);
+                const sGoal = mkStat('🎯 الهدف', goal, left > 0 ? `باقي ${fmt(left)} هذا الشهر` : 'وصلت هدفك هذا الشهر 🎉', 'goal');
                 const edit = el('button', 'ws-goal-edit', '✎');
                 edit.title = 'غيّر الهدف';
                 edit.addEventListener('click', (e) => { e.stopPropagation(); showGoalForm(); });
@@ -13854,7 +13854,7 @@ window.loadClientReadiness = function(box) {
             if (goal > 0) {
                 const gb = el('div', 'ws-goal-bar');
                 const gf = el('div', 'ws-goal-fill');
-                const darkPct = Math.min(100, Math.round(realSum / goal * 100));
+                const darkPct = Math.min(100, Math.round(arrivedSum / goal * 100));
                 const lightPct = Math.max(0, Math.min(100 - darkPct, Math.round(sureSum / goal * 100)));
                 const prevBar = window.__wsBarPrev || { dark: darkPct, light: lightPct };
                 gf.style.width = prevBar.dark + '%';
