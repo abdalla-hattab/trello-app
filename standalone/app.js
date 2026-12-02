@@ -13605,6 +13605,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // White Screen: a blank white page on top of the board, in the same tab.
 // It lives on <body>, so the board re-rendering every few seconds never closes it.
+// The White Screen numbers use IBM Plex Sans Arabic: load it with the page, so opening the screen never waits for it and swaps the font mid-draw
+try {
+    if (document.fonts && document.fonts.load) ['400', '500', '700'].forEach(w => document.fonts.load(`${w} 24px "IBM Plex Sans Arabic"`, 'وصل هذا الشهر ريال 0123456789,').catch(() => {}));
+} catch (e) { /* old browser: the font loads when the screen opens */ }
+// Chrome with many tabs open sometimes leaves the lower part of a fresh draw blank (2026-12-03, half the card was white).
+// Once the fonts are in, move the screen by one pixel and back over two frames, so Chrome draws it all again.
+window.__wsRedraw = function() {
+    const ov = document.getElementById('white-screen-overlay');
+    if (!ov || !ov.classList.contains('active')) return;
+    const go = () => requestAnimationFrame(() => {
+        if (!ov.isConnected) return;
+        const t = ov.scrollTop;
+        ov.style.transform = 'translateZ(0)';
+        ov.scrollTop = t + 1;
+        requestAnimationFrame(() => { ov.style.transform = ''; ov.scrollTop = t; });
+    });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(go); else go();
+};
 window.openWhiteScreen = function() {
     let ws = document.getElementById('white-screen-overlay');
     if (!ws) {
@@ -14492,6 +14510,7 @@ window.loadClientReadiness = function(box) {
         }
         box.appendChild(rows);
         if (overlay) overlay.scrollTop = keepScroll;
+        window.__wsRedraw();
     };
     if (!box.dataset.loaded) paint(null);
     if (typeof fdb === 'undefined' || !fdb) return;
