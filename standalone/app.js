@@ -13865,8 +13865,13 @@ window.loadClientReadiness = function(box) {
                     const parts = String(n || '').trim().split(/\s+·\s+|:\s+/);
                     return { base: (parts[0] || '').trim(), part: parts.slice(1).join(' · ').trim() };
                 };
+                // «بعدين» box (2026-12-02: «حط خانة للمكان اللي هو مش الآن… بضغط عليها لو بدي أشوفه وشيلها من هون»):
+                // a payment that is not due yet (later: true) leaves the main list and waits in a folded box under it.
+                const nowKeys = openExp.filter(k => !exp[k].later);
+                const laterKeys = openExp.filter(k => exp[k].later);
+                const renderGroups = (keysList, target, isLater) => {
                 const groupsMap = new Map();
-                openExp.forEach(k => {
+                keysList.forEach(k => {
                     const g = splitName(exp[k].name).base.replace(/\s+/g, ' ');
                     if (!groupsMap.has(g)) groupsMap.set(g, []);
                     groupsMap.get(g).push(k);
@@ -13925,6 +13930,10 @@ window.loadClientReadiness = function(box) {
                     tag.title = 'اضغط وغيّر بين عليه وممكن';
                     tag.addEventListener('click', (e) => { e.stopPropagation(); saveExp(k, { sure: !it.sure }); });
                     r.appendChild(tag);
+                    const laterBtn = el('button', 'ws-exp-later', isLater ? '↩ الحين' : '⏳ بعدين');
+                    laterBtn.title = isLater ? 'رجّعه فوق مع اللي موعدهم الحين' : 'مو موعده الحين: انقله لخانة بعدين';
+                    laterBtn.addEventListener('click', (e) => { e.stopPropagation(); r.classList.add('leaving'); setTimeout(() => saveExp(k, { later: isLater ? null : true }), 320); });
+                    r.appendChild(laterBtn);
                     const paidBtn = el('button', 'ws-exp-paid', '✓ دفع');
                     paidBtn.addEventListener('click', (e) => {
                         e.stopPropagation();
@@ -13941,9 +13950,28 @@ window.loadClientReadiness = function(box) {
                     r.appendChild(drop);
                     grp.appendChild(r);
                 });
-                list.appendChild(grp);
+                target.appendChild(grp);
                 });
-                if (!openExp.length) list.appendChild(el('div', 'ws-exp-empty', 'ما فيه فلوس جاية مسجلة'));
+                };
+                renderGroups(nowKeys, list, false);
+                if (!nowKeys.length) list.appendChild(el('div', 'ws-exp-empty', laterKeys.length ? 'ما فيه شي موعده الحين' : 'ما فيه فلوس جاية مسجلة'));
+                if (laterKeys.length) {
+                    const showLater = !!window.__wsShowLater;
+                    const laterSum = laterKeys.reduce((s, k) => s + (Number(exp[k].amount) || 0), 0);
+                    const lh = el('button', 'ws-exp-laterhead');
+                    lh.appendChild(el('span', '', `⏳ بعدين (${laterKeys.length})`));
+                    if (laterSum > 0) lh.appendChild(el('span', 'ws-exp-latersum', ` · ${fmt(laterSum)} ريال`));
+                    lh.appendChild(el('span', 'ws-exp-arrow', showLater ? ' ▴' : ' ▾'));
+                    lh.title = showLater ? 'سكّر' : 'افتح اللي مو موعدهم الحين';
+                    lh.addEventListener('click', (e) => { e.stopPropagation(); window.__wsShowLater = !showLater; window.__wsLaterAnim = !showLater; paint(data, prices); });
+                    list.appendChild(lh);
+                    if (showLater) {
+                        const lbox = el('div', 'ws-exp-laterbox' + (window.__wsLaterAnim ? ' ws-exp-laterbox-anim' : ''));
+                        renderGroups(laterKeys, lbox, true);
+                        list.appendChild(lbox);
+                    }
+                    window.__wsLaterAnim = false;
+                }
                 // Add one: a single «＋ أضف» button that opens the boxes smoothly (who, how much, owed or maybe, monthly or once)
                 if (!window.__wsAddOpen) {
                     const openAdd = el('button', 'ws-exp-addopen', '＋ أضف');
@@ -13958,22 +13986,26 @@ window.loadClientReadiness = function(box) {
                 const mLab = el('label', 'ws-exp-monthly');
                 const mIn = el('input'); mIn.type = 'checkbox';
                 mLab.appendChild(mIn); mLab.appendChild(document.createTextNode(' كل شهر'));
+                const lLab = el('label', 'ws-exp-monthly');
+                const lIn = el('input'); lIn.type = 'checkbox';
+                lLab.appendChild(lIn); lLab.appendChild(document.createTextNode(' بعدين'));
                 const addBtn = el('button', 'ws-exp-addbtn', 'أضف');
                 const closeAdd = el('button', 'ws-exp-addclose', '✕');
                 closeAdd.title = 'سكّر';
                 closeAdd.addEventListener('click', (e) => { e.stopPropagation(); add.classList.add('ws-exp-add-out'); setTimeout(() => { window.__wsAddOpen = false; paint(data, prices); }, 220); });
-                [nIn, aIn, sSel, mLab, addBtn].forEach(n => n.addEventListener('click', e => e.stopPropagation()));
+                [nIn, aIn, sSel, mLab, lLab, addBtn].forEach(n => n.addEventListener('click', e => e.stopPropagation()));
                 addBtn.addEventListener('click', () => {
                     const amount = Math.max(0, Math.round(Number(aIn.value) || 0));
                     if (!nIn.value.trim()) { nIn.focus(); return; }
                     const ref = fdb.ref('company_expected').push();
                     const rec = { name: nIn.value.trim(), amount, sure: sSel.value === '1', monthly: mIn.checked, status: 'open', created_at: Date.now() };
+                    if (lIn.checked) rec.later = true;
                     addBtn.disabled = true;
                     ref.set(rec)
                         .then(() => { window.__wsExpected = Object.assign({}, window.__wsExpected, { [ref.key]: rec }); window.__wsArrive = ref.key; window.__wsAddOpen = false; paint(data, prices); })
                         .catch(err => { console.warn('expected add failed', err); addBtn.disabled = false; alert('ما انحفظ، جرّب مرة ثانية'); });
                 });
-                [nIn, aIn, sSel, mLab, addBtn, closeAdd].forEach(n => add.appendChild(n));
+                [nIn, aIn, sSel, mLab, lLab, addBtn, closeAdd].forEach(n => add.appendChild(n));
                 if (window.__wsAddOpen) {
                     list.appendChild(add);
                     if (window.__wsAddAnim) setTimeout(() => nIn.focus(), 60);

@@ -2635,3 +2635,15 @@ body.ws-open.ws-board-rest .app-container { visibility: hidden; }
 .ws-exp-amt-in { width: 110px; font-size: 15px; padding: 6px 8px; border-radius: 8px; border: 0; }
 .ws-exp-amt-ok { background: #3fb57a; color: #fff; border: 0; border-radius: 8px; padding: 6px 12px; font-size: 14px; font-weight: 700; cursor: pointer; }
 .ws-exp-amt-no { background: transparent; color: #a8abb3; border: 0; font-size: 15px; cursor: pointer; padding: 4px 6px; }
+
+/* «بعدين» box: payments not due yet, folded under the list (2026-12-02) */
+.ws-exp-later { background: transparent; color: #c9cbd1; border: 1px solid #4a4e57; border-radius: 8px; padding: 5px 10px; font-size: 13px; cursor: pointer; }
+.ws-exp-later:hover { background: rgba(255,255,255,.06); }
+.ws-exp-laterhead { display: block; width: 100%; margin: 12px 0 6px; background: #2a2e36; color: #c9cbd1; border: 1px solid #3a3d44; border-radius: 10px; padding: 10px 14px; font-size: 15px; font-weight: 600; text-align: right; cursor: pointer; transition: background .2s; }
+.ws-exp-laterhead:hover { background: #30343d; }
+.ws-exp-latersum { color: #a8abb3; font-weight: 500; }
+.ws-exp-laterbox { padding: 0 4px 4px; }
+.ws-exp-laterbox .ws-exp-title, .ws-exp-laterbox .ws-exp-gname { color: #c9cbd1; }
+.ws-exp-laterbox-anim { animation: ws-later-in .3s ease; }
+@keyframes ws-later-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ws-exp-laterbox-anim { animation: none; } }
