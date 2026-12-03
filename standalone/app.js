@@ -13661,6 +13661,15 @@ window.loadClientReadiness = function(box) {
     window.__wsVoice = window.__wsVoice || {};
     window.__wsOpen = window.__wsOpen || new Set();
     const voiceFmt = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+    // A recording's state: empty (no words), done (handled: true, set by client_voice_notes.py reply --done), work (I replied but still on it), new (no reply yet)
+    const voiceState = (n) => !n ? 'new' : n.status === 'empty' ? 'empty' : n.handled ? 'done' : n.reply ? 'work' : 'new';
+    // One short line per recording: my short summary, else the first sentence of my reply
+    const voiceGist = (n) => {
+        if (n.short) return n.short;
+        if (n.status === 'empty') return 'تسجيل قصير بدون كلام';
+        if (n.reply) { const s = String(n.reply).split(/\n|\.\s/)[0]; return s.length > 90 ? s.slice(0, 88) + '…' : s; }
+        return n.text ? 'انكتب كلامك، لسا ما رديت' : 'لسا ما انكتب';
+    };
     const startRec = (c, repaint) => {
         if (window.__wsRec) return;
         if (!navigator.mediaDevices || !window.MediaRecorder) { alert('المتصفح ما يدعم التسجيل'); return; }
@@ -14281,7 +14290,8 @@ window.loadClientReadiness = function(box) {
             });
             // Mic: tap to record a note about this client, tap again to stop and save
             const notes = window.__wsVoice[c.slug] || {};
-            const noteCount = Object.keys(notes).length;
+            // The number on the mic = recordings I have not finished yet (new, or replied but still working); a finished one leaves only the mic
+            const noteCount = Object.keys(notes).filter(id => { const s = voiceState(notes[id]); return s === 'new' || s === 'work'; }).length;
             const recNow = window.__wsRec && window.__wsRec.slug === c.slug;
             const mic = el('button', 'ws-mic' + (recNow ? (window.__wsRec.saving ? ' saving' : ' recording') : '') + (window.__wsJustSaved === c.slug ? ' saved' : ''));
             if (recNow && window.__wsRec.saving) {
@@ -14384,66 +14394,84 @@ window.loadClientReadiness = function(box) {
             info.appendChild(bar);
             row.appendChild(info);
 
-            // Tap the client: open below why it is not 100%
-            const detail = el('div', 'ws-detail');
+            // Tap the client: a short card like a game. 1) the next mission, 2) what earns the missing %, 3) his voices one line each, 4) the pay line at the bottom
+            const detail = el('div', 'ws-detail ws-game');
             const parts = Array.isArray(c.breakdown) ? c.breakdown : [];
-            if (c.pay) {
-                const payLine = c.pay.amount > 0
-                    ? `يدفع ${fmt(c.pay.amount)} ريال بالشهر · ${c.pay.note || ''}`
-                    : (c.pay.note || 'لسا ما يدفع');
-                detail.appendChild(el('div', 'ws-pay-note', payLine));
-            }
-            const payRow = el('div', 'ws-detail-paytoggle');
-            payRow.appendChild(el('span', 'ws-detail-paylabel', 'يدفع ولا لا؟'));
-            payRow.appendChild(toggle);
-            detail.appendChild(payRow);
-            // My verdict on this client: subscribe or not, why, and the next step to 100%
-            const vbx = el('div', 'ws-verdict' + (verdict ? ' ws-verdict-' + verdict.verdict : ' ws-verdict-none'));
-            vbx.appendChild(el('div', 'ws-verdict-title', '⚖️ حكم مدير العمليات'));
-            if (verdict) {
-                const VERDICT_BIG = { yes: 'يستاهل يشترك ✅', soon: 'قريب، لسا مو الحين ⏳', no: 'مو الحين ❌' };
-                vbx.appendChild(el('div', 'ws-verdict-tag', VERDICT_BIG[verdict.verdict] || ''));
-                const line = (label, text) => {
-                    if (!text) return;
-                    const r = el('div', 'ws-verdict-line');
-                    r.appendChild(el('b', '', label + ' '));
-                    r.appendChild(document.createTextNode(text));
-                    vbx.appendChild(r);
-                };
-                line('ليش:', verdict.why);
-                line('الجاي عشان يوصل 100%:', verdict.next);
-                line('مين يسويها:', verdict.who);
-                if (verdict.updated_at) {
-                    const vd = new Date(verdict.updated_at);
-                    vbx.appendChild(el('div', 'ws-verdict-when', `آخر تحديث ${vd.getDate()}-${vd.getMonth() + 1}-${vd.getFullYear()}`));
+            const VERDICT_TAG = { yes: 'يستاهل يشترك ✅', soon: 'قريب ⏳', no: 'مو الحين ❌' };
+            const mission = el('div', 'ws-mission ' + (verdict ? 'ws-mission-' + verdict.verdict : 'ws-mission-none'));
+            const mtop = el('div', 'ws-mission-top');
+            mtop.appendChild(el('span', 'ws-mission-lab', '🎯 الجاي'));
+            if (verdict && VERDICT_TAG[verdict.verdict]) mtop.appendChild(el('span', 'ws-mission-tag', VERDICT_TAG[verdict.verdict]));
+            mission.appendChild(mtop);
+            if (verdict && verdict.next) {
+                mission.appendChild(el('div', 'ws-mission-text', verdict.next));
+                if (verdict.who) mission.appendChild(el('div', 'ws-mission-who', '👤 ' + verdict.who));
+                if (verdict.why) {
+                    const whyBtn = el('button', 'ws-mission-why', 'ليش؟');
+                    whyBtn.addEventListener('click', (e) => { e.stopPropagation(); whyBtn.replaceWith(el('div', 'ws-mission-whytext', verdict.why)); });
+                    mission.appendChild(whyBtn);
                 }
             } else {
-                vbx.appendChild(el('div', 'ws-verdict-line ws-verdict-empty', 'لسا ما حكمت عليه. سجّل عنه من زر 🎙 فوق، وقل لي في محادثة مدير العمليات: شوف.'));
+                mission.appendChild(el('div', 'ws-mission-text ws-mission-empty', 'لسا ما حكمت عليه. سجّل صوت عنه من 🎙 فوق'));
             }
-            detail.appendChild(vbx);
+            detail.appendChild(mission);
+
+            // What is missing to reach 100%: each part one line with the % it brings, the full parts in one line
+            const shortGap = (g) => {
+                const m = String(g || '').match(/(\d+)\s*رسالة منه، فيها\s*(\d+)\s*مدح و(\d+)\s*شكوى/);
+                if (m) return `${m[2]} مدح و${m[3]} شكوى في آخر شهر`;
+                return String(g || '');
+            };
+            if (parts.length) {
+                const missing = parts.filter(p => (Number(p.got) || 0) < (Number(p.max) || 0));
+                const fullParts = parts.filter(p => (Number(p.max) || 0) && (Number(p.got) || 0) >= (Number(p.max) || 0));
+                const q = el('div', 'ws-quest');
+                q.appendChild(el('div', 'ws-quest-head', missing.length ? 'عشان يوصل 100%' : 'كامل 100% 🎉'));
+                missing.forEach(p => {
+                    const gain = (Number(p.max) || 0) - (Number(p.got) || 0);
+                    const r = el('div', 'ws-quest-row');
+                    r.appendChild(el('span', 'ws-quest-gain', `+${gain}%`));
+                    const t = el('div', 'ws-quest-txt');
+                    t.appendChild(el('div', 'ws-quest-label', p.label || ''));
+                    const g = Array.isArray(p.gaps) ? p.gaps : [];
+                    if (g.length) t.appendChild(el('div', 'ws-quest-gap', shortGap(g[0])));
+                    r.appendChild(t);
+                    q.appendChild(r);
+                });
+                if (fullParts.length) q.appendChild(el('div', 'ws-quest-done', '✅ كامل: ' + fullParts.map(p => p.label).join(' · ')));
+                detail.appendChild(q);
+            }
+
+            // His voices: one line each (state + my short summary + date). Tap a line to read the full words and my reply
             const noteIds = Object.keys(notes).sort((a, b) => (notes[b].at || 0) - (notes[a].at || 0));
             if (noteIds.length) {
-                const vbox = el('div', 'ws-voice');
-                vbox.appendChild(el('div', 'ws-voice-title', `كلامك عن ${c.name || 'العميل'} وردي عليه (${noteIds.length})`));
+                const vopen = window.__wsVoiceOpen || (window.__wsVoiceOpen = new Set());
+                const vbox = el('div', 'ws-vlist');
+                vbox.appendChild(el('div', 'ws-vlist-title', '🎙 أصواتك عنه'));
+                const ST = { done: '✓ خلص', work: '⏳ أشتغل عليه', new: '🆕 جديد', empty: '— فاضي' };
                 noteIds.forEach(id => {
                     const n = notes[id];
-                    const item = el('div', 'ws-voice-item');
+                    const st = voiceState(n);
+                    const item = el('div', 'ws-vrow ws-vrow-' + st + (vopen.has(id) ? ' open' : ''));
+                    const line = el('button', 'ws-vrow-line');
+                    line.appendChild(el('span', 'ws-vrow-st', ST[st]));
+                    line.appendChild(el('span', 'ws-vrow-gist', voiceGist(n)));
                     const d = new Date(n.at || 0);
-                    const when = `${d.getDate()}-${d.getMonth() + 1}-${d.getFullYear()} · ${voiceFmt(n.seconds || 0)}`;
-                    // Your words (the recording written out), then my reply under it
-                    const said = el('div', 'ws-voice-said');
-                    said.appendChild(el('div', 'ws-voice-who', `🎙 أنت قلت · ${when}`));
-                    said.appendChild(el('div', 'ws-voice-text' + (n.text ? '' : ' pending'), n.text || 'لسا ما انكتب. أكتبه أول ما تفتح محادثة مدير العمليات.'));
-                    item.appendChild(said);
+                    line.appendChild(el('span', 'ws-vrow-when', `${d.getDate()}-${d.getMonth() + 1} · ${voiceFmt(n.seconds || 0)}`));
+                    line.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        if (vopen.has(id)) vopen.delete(id); else vopen.add(id);
+                        item.classList.toggle('open');
+                    });
+                    item.appendChild(line);
+                    const body = el('div', 'ws-vrow-body');
+                    if (n.text && n.status !== 'empty') {
+                        body.appendChild(el('div', 'ws-vrow-who', 'أنت قلت'));
+                        body.appendChild(el('div', 'ws-vrow-said', n.text));
+                    }
                     if (n.reply) {
-                        const rd = n.reply_at ? new Date(n.reply_at) : null;
-                        const rwhen = rd ? ` · ${rd.getDate()}-${rd.getMonth() + 1}-${rd.getFullYear()}` : '';
-                        const rep = el('div', 'ws-voice-reply');
-                        rep.appendChild(el('div', 'ws-voice-who', `💬 رد مدير العمليات${rwhen}`));
-                        rep.appendChild(el('div', 'ws-voice-reply-text', n.reply));
-                        item.appendChild(rep);
-                    } else if (n.text) {
-                        item.appendChild(el('div', 'ws-voice-noreply', '💬 لسا ما رديت. أرد هنا أول ما تفتح محادثة مدير العمليات.'));
+                        body.appendChild(el('div', 'ws-vrow-who ws-vrow-who-me', 'ردي'));
+                        body.appendChild(el('div', 'ws-vrow-reply', n.reply));
                     }
                     if (!n.text) {
                         const play = el('button', 'ws-voice-play', '▶ اسمعه');
@@ -14461,34 +14489,24 @@ window.loadClientReadiness = function(box) {
                                 audio.play().catch(() => {});
                             });
                         });
-                        item.appendChild(play);
+                        body.appendChild(play);
                     }
+                    item.appendChild(body);
                     vbox.appendChild(item);
                 });
                 detail.appendChild(vbox);
             }
-            detail.appendChild(el('div', 'ws-detail-title', score >= 100 ? 'كامل 100%' : `ليش ${score}% مو 100%؟`));
-            const tiles = el('div', 'ws-tiles');
-            parts.forEach(p => {
-                const got = Number(p.got) || 0, max = Number(p.max) || 0;
-                const full = got >= max;
-                const tile = el('div', 'ws-tile' + (full ? ' ws-tile-full' : ''));
-                tile.appendChild(el('div', 'ws-tile-label', p.label || ''));
-                const val = el('div', 'ws-tile-value');
-                val.appendChild(document.createTextNode(String(got)));
-                val.appendChild(el('span', 'ws-tile-max', ` / ${max}`));
-                tile.appendChild(val);
-                const pb = el('div', 'ws-tile-bar');
-                const pf = el('div', 'ws-tile-fill');
-                pf.style.width = (max ? Math.round(got / max * 100) : 0) + '%';
-                pb.appendChild(pf);
-                tile.appendChild(pb);
-                if (full) tile.appendChild(el('div', 'ws-gap ws-gap-ok', 'كامل'));
-                (Array.isArray(p.gaps) ? p.gaps : []).forEach(g => tile.appendChild(el('div', 'ws-gap', g)));
-                tiles.appendChild(tile);
-            });
-            detail.appendChild(tiles);
-            if (!parts.length) detail.appendChild(el('div', 'ws-gap', 'ما فيه تفاصيل للحين.'));
+
+            // Pay line + the «يدفع ولا لا؟» switch, small at the bottom
+            const payRow = el('div', 'ws-detail-paytoggle ws-game-pay');
+            if (c.pay) {
+                payRow.appendChild(el('span', 'ws-game-paytext', c.pay.amount > 0
+                    ? `💰 يدفع ${fmt(c.pay.amount)} ريال بالشهر`
+                    : '💰 ' + (c.pay.note || 'لسا ما يدفع')));
+            }
+            payRow.appendChild(el('span', 'ws-detail-paylabel', 'يدفع ولا لا؟'));
+            payRow.appendChild(toggle);
+            detail.appendChild(payRow);
             row.appendChild(detail);
             if (window.__wsOpen.has(c.slug)) row.classList.add('open');
             row.addEventListener('click', () => {

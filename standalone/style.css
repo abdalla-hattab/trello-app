@@ -2703,3 +2703,57 @@ body.ws-open.ws-board-rest .app-container { visibility: hidden; }
 .ws-goal-fill { border-radius: 0; }
 .ws-goal-fill2 { border-radius: 999px 0 0 999px; }
 .ws-goal-bar.no-light .ws-goal-fill { border-radius: 999px 0 0 999px; }
+
+/* Client card inside (2026-12-03): short like a game. Mission, what earns the missing %, voices one line each, pay at the bottom */
+.ws-game { padding-top: 14px; }
+.ws-mission { border-radius: 18px; padding: 18px 22px; margin: 0 0 14px; background: #fff; border: 2px solid #ececec; }
+.ws-mission-yes { border-color: #1f9d55; background: #f3faf5; }
+.ws-mission-soon { border-color: #e2a03f; background: #fdf8ef; }
+.ws-mission-no { border-color: #c9372c; background: #fdf3f2; }
+.ws-mission-none { border-style: dashed; border-color: #c8c8c8; }
+.ws-mission-top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+.ws-mission-lab { font-size: 16px; font-weight: 700; color: #5c5e62; }
+.ws-mission-tag { font-size: 14px; font-weight: 700; padding: 3px 12px; border-radius: 999px; background: #fff; border: 1px solid #e2e2e2; }
+.ws-mission-yes .ws-mission-tag { color: #1f845a; border-color: #bfe3cc; }
+.ws-mission-soon .ws-mission-tag { color: #9a5b00; border-color: #f0d6a8; }
+.ws-mission-no .ws-mission-tag { color: #b02d23; border-color: #f0c2bd; }
+.ws-mission-text { font-size: 22px; font-weight: 700; line-height: 1.6; color: #171a20; }
+.ws-mission-empty { font-size: 18px; font-weight: 500; color: #8e8e8e; }
+.ws-mission-who { font-size: 16px; color: #5c5e62; margin-top: 6px; }
+.ws-mission-why { margin-top: 8px; border: none; background: none; padding: 0; font-family: inherit; font-size: 15px; font-weight: 700; color: #1f845a; cursor: pointer; text-decoration: underline; }
+.ws-mission-whytext { margin-top: 8px; font-size: 16px; line-height: 1.7; color: #5c5e62; }
+.ws-quest { background: #fff; border: 1px solid #ececec; border-radius: 18px; padding: 14px 22px; margin: 0 0 14px; }
+.ws-quest-head { font-size: 16px; font-weight: 700; color: #5c5e62; margin-bottom: 6px; }
+.ws-quest-row { display: flex; align-items: flex-start; gap: 14px; padding: 10px 0; border-top: 1px solid #f2f2f2; }
+.ws-quest-row:first-of-type { border-top: none; }
+.ws-quest-gain { flex: 0 0 auto; min-width: 64px; text-align: center; font-size: 18px; font-weight: 800; color: #1f845a; background: #e9f6ee; border-radius: 10px; padding: 4px 8px; direction: ltr; }
+.ws-quest-label { font-size: 19px; font-weight: 700; color: #171a20; }
+.ws-quest-gap { font-size: 15px; color: #8e8e8e; margin-top: 2px; }
+.ws-quest-done { font-size: 15px; color: #1f845a; padding-top: 10px; border-top: 1px solid #f2f2f2; margin-top: 4px; }
+.ws-vlist { background: #fff; border: 1px solid #ececec; border-radius: 18px; padding: 12px 22px; margin: 0 0 14px; }
+.ws-vlist-title { font-size: 16px; font-weight: 700; color: #5c5e62; margin: 2px 0 4px; }
+.ws-vrow { border-top: 1px solid #f2f2f2; }
+.ws-vrow:first-of-type, .ws-vlist-title + .ws-vrow { border-top: none; }
+.ws-vrow-line { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 0; border: none; background: none; font-family: inherit; text-align: right; cursor: pointer; }
+.ws-vrow-st { flex: 0 0 auto; font-size: 14px; font-weight: 700; padding: 4px 12px; border-radius: 999px; white-space: nowrap; }
+.ws-vrow-done .ws-vrow-st { background: #e9f6ee; color: #1f845a; }
+.ws-vrow-work .ws-vrow-st { background: #fdf3e2; color: #9a5b00; }
+.ws-vrow-new .ws-vrow-st { background: #171a20; color: #fff; }
+.ws-vrow-empty .ws-vrow-st { background: #f2f2f2; color: #8e8e8e; }
+.ws-vrow-gist { flex: 1 1 auto; font-size: 17px; color: #171a20; line-height: 1.5; min-width: 0; }
+.ws-vrow-empty .ws-vrow-gist { color: #8e8e8e; }
+.ws-vrow-when { flex: 0 0 auto; font-size: 13px; color: #8e8e8e; white-space: nowrap; direction: ltr; }
+.ws-vrow-body { display: none; padding: 0 0 14px; }
+.ws-vrow.open .ws-vrow-body { display: block; }
+.ws-vrow-who { font-size: 13px; font-weight: 700; color: #8e8e8e; margin: 6px 0 4px; }
+.ws-vrow-who-me { color: #1f845a; }
+.ws-vrow-said { font-size: 15px; line-height: 1.7; color: #5c5e62; white-space: pre-wrap; }
+.ws-vrow-reply { font-size: 16px; line-height: 1.7; color: #171a20; white-space: pre-wrap; background: #f3faf5; border-radius: 12px; padding: 10px 14px; }
+.ws-game-pay { margin: 4px 0 6px; font-size: 15px; color: #5c5e62; }
+.ws-game-paytext { font-size: 16px; font-weight: 600; color: #171a20; }
+@media (max-width: 700px) {
+    .ws-mission-text { font-size: 19px; }
+    .ws-vrow-line { flex-wrap: wrap; gap: 6px 10px; }
+    .ws-vrow-gist { flex-basis: 100%; order: 3; font-size: 16px; }
+}
+.ws-row.open .ws-next { display: none; }
