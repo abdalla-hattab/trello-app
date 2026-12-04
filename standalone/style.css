@@ -2683,6 +2683,8 @@ body.ws-open.ws-board-rest .app-container { visibility: hidden; }
 .ws-subpay.late { background: #fde8e6; border-color: #f6c7c2; color: #c9372c; }
 .ws-subpay-sum { font-size: 16px; font-weight: 600; color: #5c5e62; padding: 0 8px 10px; }
 .ws-subpay-sum.all { color: #1f845a; }
+.ws-subpay.starts { background: #eef1fb; border-color: #c9d2f0; color: #3a4ba0; cursor: default; }
+.ws-subpay.starts:hover { border-color: #c9d2f0; color: #3a4ba0; }
 @media (max-width: 700px) {
     .ws-compact .ws-top-side { flex-wrap: wrap; flex-shrink: 1; min-width: 0; gap: 10px 14px; }
 }

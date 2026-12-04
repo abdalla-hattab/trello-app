@@ -13751,6 +13751,10 @@ window.loadClientReadiness = function(box) {
         const monthName = (key) => { const [y, m] = key.split('-').map(Number); try { return new Date(y, m - 1, 15).toLocaleDateString('ar-u-ca-gregory', { month: 'long' }); } catch (e) { return key; } };
         const subPay = window.__wsSubPay || {};
         const subPayNow = subPay[nowMonthKey] || {};
+        // A subscriber whose payments start in a later month (client_prices/<slug>.starts = 'YYYY-MM', 2026-12-04: كويك فاير وان سباركس من يناير):
+        // shown with the subscribers, but not counted in this month's payments and never «ما دفع» before that month
+        const startsOf = (slug) => String((prices[slug] && prices[slug].starts) || '');
+        const notStarted = (c) => { const s = startsOf(c.slug); return !!s && s > nowMonthKey; };
         // Earlier months (from the start) with no tick for this client = «ما دفع <الشهر>»
         const lateMonths = (slug) => {
             const out = [];
@@ -13758,7 +13762,7 @@ window.loadClientReadiness = function(box) {
             let d = new Date(t.getFullYear(), t.getMonth() - 1, 1);
             while (monthKeyOf(d) >= SUB_PAY_START && out.length < 12) {
                 const k = monthKeyOf(d);
-                if (!(subPay[k] || {})[slug]) out.push(k);
+                if (!(subPay[k] || {})[slug] && !(startsOf(slug) && k < startsOf(slug))) out.push(k);
                 d = new Date(d.getFullYear(), d.getMonth() - 1, 1);
             }
             return out.reverse();
@@ -13789,7 +13793,10 @@ window.loadClientReadiness = function(box) {
         const isSubscriber = (c) => c.pay && c.pay.amount > 0 && (c.pay.source === 'agreed' || c.pay.source === 'contract');
         if (totals) {
             const subs = list.filter(isSubscriber);
-            const realSum = subs.reduce((sum, c) => sum + c.pay.amount, 0);
+            const subsNow = subs.filter(c => !notStarted(c));
+            const subsLater = subs.filter(notStarted);
+            const realSum = subsNow.reduce((sum, c) => sum + c.pay.amount, 0);
+            const laterSum = subsLater.reduce((sum, c) => sum + c.pay.amount, 0);
             const money = el('div', 'ws-money-hero');
             // Money on its way (Firebase company_expected): «عليه» = owed now, «ممكن» = may pay. Only «عليه» fills the bar.
             const exp = window.__wsExpected || {};
@@ -13861,7 +13868,8 @@ window.loadClientReadiness = function(box) {
                 });
             }
             stats.appendChild(sPaid);
-            stats.appendChild(mkStat('الاشتراكات بالشهر', realSum, `${subs.length} يدفعون من ${list.length} عميل`, 'subs'));
+            const laterNote = subsLater.length ? ` · و${subsLater.length} يبدون ${monthName(startsOf(subsLater[0].slug))} بـ ${fmt(laterSum)}` : '';
+            stats.appendChild(mkStat('الاشتراكات بالشهر', realSum, `${subsNow.length} يدفعون من ${list.length} عميل${laterNote}`, 'subs'));
             if (goal > 0) {
                 const left = Math.max(0, goal - arrivedSum);
                 const sGoal = mkStat('🎯 الهدف', goal, left > 0 ? `باقي ${fmt(left)} هذا الشهر` : 'وصلت هدفك هذا الشهر 🎉', 'goal');
@@ -14187,11 +14195,12 @@ window.loadClientReadiness = function(box) {
         groups.forEach(group => {
         if (group.title) rows.appendChild(el('div', 'ws-group-title', group.title));
         if (group.paying && group.items.length) {
-            const done = group.items.filter(c => subPayNow[c.slug]);
-            const leftSum = group.items.filter(c => !subPayNow[c.slug]).reduce((s, c) => s + ((c.pay && c.pay.amount) || 0), 0);
+            const due = group.items.filter(c => !notStarted(c));
+            const done = due.filter(c => subPayNow[c.slug]);
+            const leftSum = due.filter(c => !subPayNow[c.slug]).reduce((s, c) => s + ((c.pay && c.pay.amount) || 0), 0);
             const mn = monthName(nowMonthKey);
-            rows.appendChild(el('div', 'ws-subpay-sum' + (done.length === group.items.length ? ' all' : ''),
-                done.length === group.items.length ? `كلهم دفعوا ${mn} 🎉` : `دفعوا ${mn}: ${done.length} من ${group.items.length} · باقي ${fmt(leftSum)} ريال`));
+            rows.appendChild(el('div', 'ws-subpay-sum' + (done.length === due.length ? ' all' : ''),
+                done.length === due.length ? `كلهم دفعوا ${mn} 🎉` : `دفعوا ${mn}: ${done.length} من ${due.length} · باقي ${fmt(leftSum)} ريال`));
         }
         let rank = 0;
         group.items.forEach((c) => {
@@ -14313,7 +14322,9 @@ window.loadClientReadiness = function(box) {
                 if (window.__wsRec) { alert('فيه تسجيل شغّال لعميل ثاني، وقّفه أول'); return; }
                 startRec(c, () => paint(data, prices));
             });
-            if (group.paying && !lost) {
+            if (group.paying && !lost && notStarted(c)) {
+                right.appendChild(el('span', 'ws-subpay starts', `يبدأ يدفع ${monthName(startsOf(c.slug))}`));
+            } else if (group.paying && !lost) {
                 const paidNow = !!subPayNow[c.slug];
                 const mn = monthName(nowMonthKey);
                 // Paid = the button goes away. Right after the tap: «↩ تراجع» for 10 seconds (in case of a wrong tap), then it fades out
